@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contradictory Reality</title>
+    <style>
+        /* 全局统一 Arial 字体 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        /* 页面全屏背景图 + 低饱和低透明遮罩 */
+        body {
+            background-image: url("picture/25.jpg");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+            min-height: 100vh;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.75);
+            filter: saturate(40%);
+            z-index: -1;
+        }
+
+        /* ========== 导航栏 和 condition.html 完全统一样式 ========== */
+        nav {
+            background-image: url('picture/24.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            padding: 1.5rem 2rem;
+            display: flex;
+            gap: 2.5rem;
+            justify-content: center;
+            align-items: center;
+        }
+        nav::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.18);
+            z-index: -1;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+
+        /* 主体容器 */
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        h1, h2, h3 {
+            text-align: center;
+            margin: 20px 0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* ========== 统一图片放大容器（全站通用，和pollution一致） ========== */
+        .img-wrap {
+            width: 100%;
+            margin: 20px auto 0.3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .img-wrap img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .zoom-btn {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            background: rgba(0,0,0,0.65);
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            font-size: 12px;
+            text-transform: uppercase;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            border-radius: 3px;
+        }
+        .img-wrap:hover .zoom-btn {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 大图全屏弹窗样式 */
+        .fullscreen-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            overflow: hidden;
+        }
+        .fullscreen-modal.active {
+            display: flex;
+        }
+        .modal-img {
+            max-width: 92vw;
+            max-height: 92vh;
+            object-fit: contain;
+            transition: transform 0.12s ease-out;
+            transform-origin: center center;
+        }
+        .close-modal-btn {
+            position: fixed;
+            right: 30px;
+            bottom: 30px;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: 1px solid #fff;
+            padding: 8px 16px;
+            font-size: 13px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+            z-index: 10000;
+        }
+
+        /* 原图注、来源文字样式不变 */
+        .source-text {
+            font-size: 12px;
+            color: #666;
+            margin: 10px 0;
+            text-align: left;
+        }
+        .question-text {
+            text-align: center;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+        .desc-text {
+            margin: 20px 0;
+            text-align: justify;
+        }
+
+        /* 新闻双列布局 */
+        .news-container {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+        .news-item {
+            text-align: center;
+            flex: 1;
+            min-width: 250px;
+        }
+        .news-item a {
+            font-size: 12px;
+            color: #333;
+            word-break: break-all;
+        }
+
+        /* 干旱部分 */
+        .dry-section {
+            margin: 40px 0;
+        }
+
+        /* 视频容器宽度和上方地图图片完全一致 max-width:900px */
+        .video-container {
+            text-align: center;
+            margin: 30px auto;
+            max-width: 900px;
+        }
+        .video-container video {
+            width: 100%;
+            height: auto;
+            border: 1px solid #eee;
+            display: block;
+        }
+        .dry-section .video-caption {
+            font-size: 12px;
+            text-align: right;
+            margin-top: 5px;
+        }
+        .dry-desc {
+            margin: 20px 0;
+            text-align: justify;
+        }
+
+        /* 返回按钮样式 */
+        .back-btn-wrap {
+            text-align: center;
+            margin: 40px 0 20px;
+        }
+        .back-button {
+            display: inline-block;
+            padding: 12px 30px;
+            background-color: #6b9071;
+            color: #fff;
+            text-decoration: none;
+            text-transform: uppercase;
+            font-size: 1rem;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .back-button:hover {
+            background-color: #54785a;
+        }
+
+        /* 页脚横幅 */
+        footer {
+            background-color: #6b9071;
+            color: white;
+            text-align: center;
+            padding: 10px 0;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">HOME</a>
+        <a href="condition.html">CONDITIONS</a>
+        <a href="about.html">ASSESSMENT</a>
+        <a href="Database.html">DATABASE</a>
+    </nav>
+
+    <div class="container">
+        <h1>CONTRADICTORY REALITY</h1>
+        <p>The overall precipitation in Portugal has not undergone significant increases or decreases compared to a hundred years ago. However, in a situation where there is abundant rainfall that even leads to floods, the water stored in the reservoirs is still insufficient for agricultural irrigation. Moreover, due to the soil stratification, the rainwater cannot replenish the aquifer, resulting in the simultaneous occurrence of the problems of floods and water resource shortage.</p>
+        <h2>PART 1 CONTRADICTORY ACTUAL SITUATION</h2>
+
+        <section class="flood-section">
+            <h3>(1) FLOOD</h3>
+            <p style="text-align:center;">1. Changes in rainfall in Portugal</p>
+
+            <div class="news-container">
+                <div class="news-item">
+                    <div class="img-wrap">
+                        <img src="picture/46.png" alt="News Screenshot 1">
+                        <button class="zoom-btn" data-src="picture/46.png">ZOOM</button>
+                    </div>
+                    <p>Figure 1. Rainfall variations in Portugal from 1975 to 2024</p>
+                    <p><a href="https://www.extremeweatherwatch.com/countries/portugal/average-precipitation-by-year?utm">https://www.extremeweatherwatch.com/countries/portugal/average-precipitation-by-year?utm</a></p>
+                </div>
+                <div class="news-item">
+                    <div class="img-wrap">
+                        <img src="picture/47.png" alt="Flood Scene">
+                        <button class="zoom-btn" data-src="picture/47.png">ZOOM</button>
+                    </div>
+                    <p>Figure 2. The variation of annual rainfall in Portugal</p>
+                    <p><a href="https://hikersbay.com/climate-conditions/portugal/%E8%91%A1%E8%90%84%E7%89%99.html?lang=zh#google_vignette">https://hikersbay.com/climate-conditions/portugal/%E8%91%A1%E8%90%84%E7%89%99.html?lang=zh#google_vignette</a></p>
+                </div>
+            </div>
+
+            <p>
+                Figure 1 depicts the variation of annual rainfall in Portugal from 1975 to 2024. From this graph, it can be observed that the rainfall in Portugal has not simply decreased; instead, it has become increasingly unstable over the past century. The difference between the maximum and minimum rainfall amounts is as high as 76.1 cm, cycling between wet and dry conditions. Figure 2 shows the distribution of rainfall in Portugal throughout the year. It can be seen that the rainfall in Portugal is concentrated from November to February, while there is almost no rain in summer. Excessive rainfall in a short period of time causes the reservoir to be filled up, which exceeds the carrying capacity of the soil and rivers, resulting in floods.
+            </p>
+
+            <p style="text-align:center;">2. Flooding distribution</p>
+
+            <div class="img-wrap">
+                <img src="picture/25.jpg" alt="Flood Distribution Map">
+                <button class="zoom-btn" data-src="picture/25.jpg">ZOOM</button>
+            </div>
+            <p>Figure 3. The distribution of floods in February 2026</p>
+            <p class="source-text">Image source:<br>https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-1/Intense_rainfall_brings_floods_across_Iberian_Peninsula</p>
+
+            <p style="text-align:center; margin:20px 0;">Related news screenshots and video links</p>            
+            <div class="news-container">
+                <div class="news-item">
+                    <div class="img-wrap">
+                        <img src="picture/44.png" alt="News Screenshot 1">
+                        <button class="zoom-btn" data-src="picture/44.png">ZOOM</button>
+                    </div>
+                    <p><a href="https://www.theportugalnews.com/news/2026-02-11/alcaçer-do-sal-evacuated-due-to-rising-sado-river/958109">https://www.theportugalnews.com/news/2026-02-11/alcaçer-do-sal-evacuated-due-to-rising-sado-river/958109</a></p>
+                </div>
+                <div class="news-item">
+                    <div class="img-wrap">
+                        <img src="picture/45.png" alt="Flood Scene">
+                        <button class="zoom-btn" data-src="picture/45.png">ZOOM</button>
+                    </div>
+                    <p><a href="https://www.youtube.com/watch?v=9-IsAcPPkCE&t=4023s">https://www.youtube.com/watch?v=9-IsAcPPkCE&t=4023s</a></p>
+                </div>            
+            </div>
+
+            <p>The reason for the distribution of floods along rivers</p>
+
+            <p class="desc-text">
+                From the map of crop distribution in Portugal, it can be seen that the areas where floods occurred were mostly in the rice-growing regions. First of all, rice cultivation in Portugal has always relied on waterlogging irrigation, so their terrain is inherently lower than that of other areas. On the other hand, the cultivation of rice and the use of its fertilizers have altered the soil structure here, reducing its ability to hold back floods, which in turn led to flooding.
+            </p>
+            
+        </section>
+
+        <p style="text-align:center;">3.The connection between the avocado (citrus) project and the flood</p>
+
+        <p>As shown in Figure 4, the avocado (citrus) project that Aquaterra Company is applying for is located in an area with an existing imbalance in water resources. Floods and rainfall occur in winter, while the avocado (citrus) plantation requires irrigation in summer. They still need to extract groundwater to support the irrigation. The emergence of flood-prone areas and the increase in irrigation demands reveal the mismatch between water supply and water usage.</p>
+
+        <div class="img-wrap">
+            <img src="picture/43.png" alt="Flood Distribution Map">
+            <button class="zoom-btn" data-src="picture/43.png">ZOOM</button>
+        </div>
+        <p>Figure 4. The avocado (citrus) project and the distribution of flood-risk areas</p>
+        <p class="source-text">Data source:European Commission Flood Risk Areas Viewer <br>https://discomap.eea.europa.eu/floodsviewer/?page=Page</p>
+
+
+        <section class="dry-section">
+            <h3>(2) DROUGHT</h3>
+            <p style="text-align:center;">1. The Disappeared Pinecone</p>
+
+            <!-- video1：添加poster封面图，页面加载直接显示画面 -->
+            <div class="video-container">
+                <video controls preload="auto" playsinline poster="picture/51.png">
+                    <source src="film/dry lake.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <p class="video-caption">video 1. interview from fieldtrip</p>
+            </div>            
+
+            <!-- video2 -->
+            <div class="video-container">
+                <video controls preload="auto" playsinline poster="picture/52.png">
+                    <source src="film/pine.mp4" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                <p class="video-caption">video 2. Interview from fieldtrip</p>
+            </div>
+
+            <p class="dry-desc">
+                Through interviews with João Paulo Girbal, a member of the Portuguese environmental organization Alcácer p'lo Ambiente, and field investigations, we can observe the tangible consequences that residents have experienced due to the reduction in groundwater: 1. Pinecones have stopped bearing fruit in the past five years. 2. The lake in the park called Açude Vale de Coelheiros has dried up. The decrease in pinecones has deprived farmers of corresponding income, leading them to prefer choosing crops like avocados, which are more profitable and have a shorter harvest cycle than pinecones.
+            </p>
+        </section>
+
+        <h2>PART 2 CAUSES & EFFECTS</h2>
+
+        <!-- video3 -->
+        <div class="video-container">
+            <video controls preload="auto" playsinline poster="picture/53.png">
+                <source src="film/aquifer.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+            <p class="video-caption">video 3. interview from fieldtrip</p>
+        </div>
+
+        <div class="img-wrap">
+            <img src="picture/48.png" alt="Flood Distribution Map">
+            <button class="zoom-btn" data-src="picture/48.png">ZOOM</button>
+        </div>
+        <p>Figure 5. Hydrogeological profile of the aquifer</p>
+
+        <div class="img-wrap">
+            <img src="picture/49.png" alt="Flood Distribution Map">
+            <button class="zoom-btn" data-src="picture/49.png">ZOOM</button>
+        </div>
+        <p>Figure 6. Subsurface soil types</p>
+
+        <p>Figure 5 depicts the hydrological profile of the Alentejo region in Portugal, while Figure 6 shows the corresponding soil layers. Due to the limitations of soil particle spacing, most precipitation cannot effectively replenish groundwater. I created a model animation (Video 4) to illustrate how the low water permeability of the land prevents the supply of water to the aquifer. In this system, water either evaporates rapidly or flows into rivers and the ocean, making it impossible to be utilized.</p>
+
+        <!-- video4 模拟动画 -->
+        <div class="video-container">
+            <video controls preload="auto" playsinline poster="picture/54.png">
+                <source src="film/7.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+            <p class="video-caption">video 4. Simulation model animation</p>
+        </div>
+
+        <p>Due to the difficulty in replenishing the aquifer with water, the water level of the aquifer is continuously declining compared to before (Figure 7). Meanwhile, Aquaterra still intends to expand the cultivation of high-water-consuming crops such as avocados (citrus fruits) in this already depleted aquifer. After the plantation is established, since the irrigation period is in summer and the rainfall period is in winter, they need to draw groundwater to support the growth of the crops, thereby increasing the pressure on the aquifer.</p>
+
+        <div class="img-wrap">
+            <img src="picture/50.png" alt="Flood Distribution Map">
+            <button class="zoom-btn" data-src="picture/50.png">ZOOM</button>
+        </div>
+        <p>Figure 7. Change in groundwater level</p>
+
+    </div>
+
+    <!-- 返回按钮，跳转至 condition.html -->
+    <div class="back-btn-wrap">
+        <a href="condition.html" class="back-button">BACK</a>
+    </div>
+
+    <footer>
+        <p>WELCOME TO JOIN US!</p>
+    </footer>
+
+<!-- 全屏弹窗DOM -->
+<div class="fullscreen-modal" id="imageModal">
+    <img class="modal-img" id="modalImage" src="" alt="Full Size">
+    <button class="close-modal-btn" id="closeModalBtn">CLOSE</button>
+</div>
+
+<script>
+    // 和pollution、land subsidence完全一致的缩放脚本
+    const modal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImage');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const zoomButtons = document.querySelectorAll('.zoom-btn');
+
+    let currentScale = 1;
+    const minScale = 0.5;
+    const maxScale = 4;
+    const scaleStep = 0.1;
+
+    function resetImageScale() {
+        currentScale = 1;
+        modalImg.style.transform = `scale(${currentScale})`;
+    }
+
+    // 打开大图弹窗
+    zoomButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const imgSrc = btn.getAttribute('data-src');
+            modalImg.src = imgSrc;
+            resetImageScale();
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        })
+    })
+
+    // 滚轮缩放
+    modalImg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        if (e.deltaY < 0) currentScale += scaleStep;
+        else currentScale -= scaleStep;
+        currentScale = Math.max(minScale, Math.min(maxScale, currentScale));
+        modalImg.style.transform = `scale(${currentScale})`;
+    }, { passive: false });
+
+    // 关闭弹窗
+    closeBtn.addEventListener('click', () => {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    })
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    })
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    })
+</script>
+</body>
+</html>

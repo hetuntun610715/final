@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DATA UPLOAD</title>
+    <style>
+        /* 全局统一 Arial 字体，和全站页面完全一致 */
+        * { 
+            margin:0; 
+            padding:0; 
+            box-sizing:border-box; 
+            font-family: Arial, Helvetica, sans-serif; 
+        }
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* ========== 导航栏 同步全站统一样式 ========== */
+        nav {
+            background-image: url('picture/_MG_3111.JPG');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            padding: 1.5rem 2rem;
+            display: flex;
+            gap: 2.5rem;
+            justify-content: center;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+        nav::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.18);
+            z-index: 1;
+        }
+        nav ul {
+            display: flex;
+            gap: 2.5rem;
+            list-style: none;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 2;
+        }
+        nav a { 
+            color:#fff; 
+            text-decoration:none; 
+            font-size: 1rem;
+            text-transform:uppercase; 
+        }
+        nav a:hover { 
+            text-decoration: underline;
+        }
+
+        .container { 
+            max-width:900px; 
+            margin:20px auto; 
+            padding:0 20px; 
+        }
+        h1 { 
+            text-align:center; 
+            font-size:2em; 
+            margin-bottom:10px; 
+            text-transform: uppercase;
+        }
+        .form-group { 
+            margin:15px 0; 
+        }
+        label { 
+            display:inline-block; 
+            width:180px; 
+            vertical-align:top; 
+            text-transform: uppercase;
+            font-size: 0.95rem;
+        }
+        /* 输入框边框改为全站主题绿色 #6b9071 */
+        input[type="text"], select, textarea { 
+            border:1px solid #6b9071; 
+            padding:4px; 
+        }
+        textarea { 
+            width:70%; 
+            resize:vertical; 
+        }
+        .date-group, .evidence-group { 
+            display:inline-flex; 
+            align-items:center; 
+            gap:10px; 
+        }
+        .btn-group { 
+            display:flex; 
+            gap:20px; 
+            justify-content:center; 
+            margin-top:30px; 
+        }
+        button { 
+            border:1px solid #6b9071; 
+            padding:6px 16px; 
+            background:#fff; 
+            cursor:pointer;
+            text-transform: uppercase;
+        }
+        button:hover {
+            background-color: #f0f6f0;
+        }
+        .upload-plus { 
+            width:24px; 
+            height:24px; 
+            border:1px solid #6b9071; 
+            display:flex; 
+            align-items:center; 
+            justify-content:center; 
+            font-size:1.2em; 
+            cursor:pointer; 
+        }
+        #evidenceInput { 
+            display:none; 
+        }
+        .preview-wrap { 
+            margin-top:8px; 
+            min-height:120px; 
+            border:1px solid #6b9071; 
+            padding:10px; 
+            display:none; 
+            flex-wrap:wrap; 
+            gap:10px; 
+            align-items:center; 
+        }
+        .media-item { 
+            position:relative; 
+            width:100px; 
+            height:100px; 
+            border:1px solid #ccc; 
+        }
+        .media-item img, .media-item video { 
+            width:100%; 
+            height:100%; 
+            object-fit:cover; 
+        }
+        .del-btn { 
+            position:absolute; 
+            right:2px; 
+            bottom:2px; 
+            background:rgba(0,0,0,0.6); 
+            color:#fff; 
+            padding:2px 6px; 
+            font-size:12px; 
+            cursor:pointer; 
+            display:none; 
+        }
+        .media-item:hover .del-btn { 
+            display:block; 
+        }
+        /* 页脚同步全站绿色 #6b9071 */
+        .footer-note { 
+            background:#6b9071; 
+            color:#fff; 
+            text-align:center; 
+            padding:8px; 
+            margin-top:30px;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+        }
+        #deadlineGroup{
+            display:none;
+        }
+        .tip-error{
+            color:red;
+            text-align:center;
+            margin:10px 0;
+        }
+    </style>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+</head>
+<body>
+    <nav>
+        <ul>
+            <li><a href="index.html">HOME</a></li>
+            <li><a href="condition.html">CONDITIONS</a></li>
+            <li><a href="about.html">ASSESSMENT</a></li>            
+            <li><a href="Database.html">DATABASE</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <h1>DATA UPLOAD</h1>
+        <p style="text-align:center;">Please upload your relevant data as per the requirements.</p>
+        <div class="tip-error" id="errorTip"></div>
+
+        <form id="dataUploadForm">
+            <div class="form-group">
+                <label>TITLE:</label>
+                <input type="text" id="title" placeholder="Please write your title here.">
+            </div>
+            <div class="form-group">
+                <label>DISCOVERER / UPLOADER:</label>
+                <input type="text" id="uploader" placeholder="Please write your name here.">
+            </div>
+            <div class="form-group">
+                <label>CATEGORY:</label>
+                <select id="category">
+                    <option value="">choose</option>
+                    <option value="Agriculture">Agriculture</option>
+                    <option value="Land">Land</option>
+                    <option value="Water">Water</option>
+                    <option value="Pollution">Pollution</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>KEYWORD:</label>
+                <select id="keyword">
+                    <option value="">choose</option>
+                    <option value="Soil">Soil</option>
+                    <option value="Flood">Flood</option>
+                    <option value="Drought">Drought</option>
+                    <option value="Pesticide">Pesticide</option>
+                    <option value="Rice">Rice</option>
+                    <option value="Avocado">Avocado</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Event situation:</label>
+                <select id="eventSituation">
+                    <option value="">choose</option>
+                    <option value="Emergency">Emergency</option>
+                    <option value="continuous">continuous</option>
+                    <option value="only recording">only recording</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="deadlineGroup">
+                <label>Deadline:</label>
+                <div class="date-group">
+                    <input type="text" id="deadlineDay" placeholder="" size="2">
+                    <span>/</span>
+                    <input type="text" id="deadlineMonth" placeholder="" size="2">
+                    <span>/</span>
+                    <input type="text" id="deadlineYear" placeholder="" size="4">
+                    <button type="button" id="pickDeadlineBtn">choose</button>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>OBSERVATION DATE(DAY/MONTH/YEAR):</label>
+                <div class="date-group">
+                    <input type="text" id="day" placeholder="" size="2">
+                    <span>/</span>
+                    <input type="text" id="month" placeholder="" size="2">
+                    <span>/</span>
+                    <input type="text" id="year" placeholder="" size="4">
+                    <button type="button" id="pickDateBtn">choose</button>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>OBSERVATION WEATHER:</label>
+                <input type="text" id="weather" placeholder="Please briefly describe the data collection time and the weather conditions." size=60>
+            </div>
+            <div class="form-group">
+                <label>LOCATION:</label>
+                <div>
+                    <button type="button" id="pickLocationBtn">choose</button>
+                    <input type="text" id="locationInput" placeholder="Selected location will be displayed here..." readonly>
+                    <input type="hidden" id="lat">
+                    <input type="hidden" id="lng">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>BRIEF INTRODUCTION:</label>
+                <textarea id="briefIntro" rows=3 cols=60 placeholder="Brief description"></textarea>
+            </div>
+            <div class="form-group">
+                <label>INTRODUCTION:</label>
+                <textarea id="detailedIntro" rows=8 cols=60 placeholder="Detailed introduction"></textarea>
+            </div>
+            <div class="form-group">
+                <label>EVIDENCE (MAX 1MB each):</label>
+                <div class="evidence-group">
+                    <div class="upload-plus" id="uploadPlus">+</div>
+                    <span>Max 6 images, each ≤ 500</span>
+                    <input type="file" id="evidenceInput" accept="image/*" multiple>
+                </div>
+                <div class="preview-wrap" id="previewWrap"></div>
+            </div>
+            <div class="btn-group">
+                <button type="button" id="uploadBtn">UPLOAD</button>
+                <button type="button" id="cancelBtn">CANCEL</button>
+            </div>
+        </form>
+    </div>
+
+    <div id="mapModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:9999;">
+        <div style="width:90%; height:80%; background:#fff; position:relative; border-radius:8px; overflow:hidden;">
+            <div id="map" style="width:100%; height:100%;"></div>
+            <button onclick="closeMap()" style="position:absolute; top:10px; right:10px; background:red; color:white; border:none; padding:6px 12px; cursor:pointer;">Close</button>
+            <button onclick="confirmLocation()" style="position:absolute; bottom:10px; right:10px; background:#6b9071; color:white; border:none; padding:6px 12px; cursor:pointer;">Confirm</button>
+        </div>
+    </div>
+
+    <div class="footer-note">WELCOME TO JOIN US!</div>
+
+    <script>
+        const LOGIN_STATE_KEY = "loginState";
+        const rawLogin = localStorage.getItem(LOGIN_STATE_KEY);
+        const loginInfo = JSON.parse(rawLogin ?? '{"isLogin":false,"isTourist":false}');
+        
+        const errorTip = document.getElementById("errorTip");
+        const MAX_COUNT = 6;
+        const MAX_SIZE = 1024 * 1024; // 1MB
+        let fileList = [];
+        let base64List = [];
+        const GLOBAL_DATA_KEY = "dataList";
+
+        if (!loginInfo.isLogin || loginInfo.isTourist) {
+            errorTip.textContent = "Tourists cannot upload, redirecting...";
+            setTimeout(() => location.href = "login.html", 1500);
+        }
+
+        if (!localStorage.getItem(GLOBAL_DATA_KEY)) {
+            localStorage.setItem(GLOBAL_DATA_KEY, JSON.stringify([]));
+        }
+        const getData = () => {
+            const raw = localStorage.getItem(GLOBAL_DATA_KEY);
+            return JSON.parse(raw ?? '[]');
+        };
+        const saveData = arr => localStorage.setItem(GLOBAL_DATA_KEY, JSON.stringify(arr));
+
+        // 日期自动填充
+        document.getElementById('pickDateBtn').addEventListener('click', () => {
+            const d = new Date();
+            document.getElementById('day').value = String(d.getDate()).padStart(2, '0');
+            document.getElementById('month').value = String(d.getMonth() + 1).padStart(2, '0');
+            document.getElementById('year').value = String(d.getFullYear());
+        });
+        document.getElementById('pickDeadlineBtn').addEventListener('click', () => {
+            const d = new Date();
+            document.getElementById('deadlineDay').value = String(d.getDate()).padStart(2, '0');
+            document.getElementById('deadlineMonth').value = String(d.getMonth() + 1).padStart(2, '0');
+            document.getElementById('deadlineYear').value = String(d.getFullYear());
+        });
+
+        // 紧急事件显示截止日期
+        document.getElementById('eventSituation').addEventListener('change', function () {
+            document.getElementById('deadlineGroup').style.display = this.value === 'Emergency' ? 'flex' : 'none';
+        });
+
+        // ====================== 图片上传（限制 1MB）======================
+        const uploadPlus = document.getElementById('uploadPlus');
+        const evidenceInput = document.getElementById('evidenceInput');
+        const previewWrap = document.getElementById('previewWrap');
+
+        uploadPlus.addEventListener('click', () => evidenceInput.click());
+        
+        evidenceInput.addEventListener('change', e => {
+
+    const files = Array.from(e.target.files);
+
+    errorTip.textContent = "";
+
+    if (fileList.length + files.length > MAX_COUNT) {
+        errorTip.textContent = "Max 6 images only!";
+        e.target.value = '';
+        return;
+    }
+
+    files.forEach(file => {
+
+        if (file.size > MAX_SIZE) {
+            errorTip.textContent =
+                "Image too large! Only ≤ 1MB allowed.";
+            return;
+        }
+
+        if (!file.type.startsWith('image/')) return;
+
+        const reader = new FileReader();
+
+        reader.onload = function(ev) {
+
+            const image = new Image();
+
+            image.onload = function() {
+
+                const canvas =
+                    document.createElement("canvas");
+
+                const ctx =
+                    canvas.getContext("2d");
+
+                let width = image.width;
+                let height = image.height;
+
+                const MAX_WIDTH = 1200;
+
+                if (width > MAX_WIDTH) {
+
+                    height =
+                        height * (MAX_WIDTH / width);
+
+                    width = MAX_WIDTH;
+                }
+
+                canvas.width = width;
+                canvas.height = height;
+
+                ctx.drawImage(
+                    image,
+                    0,
+                    0,
+                    width,
+                    height
+                );
+
+                const compressedBase64 =
+                    canvas.toDataURL(
+                        "image/jpeg",
+                        0.7
+                    );
+
+                base64List.push(compressedBase64);
+                fileList.push(file);
+
+                const item =
+                    document.createElement('div');
+
+                item.className = 'media-item';
+
+                const img =
+                    document.createElement('img');
+
+                img.src = compressedBase64;
+
+                const del =
+                    document.createElement('div');
+
+                del.className = 'del-btn';
+                del.innerText = 'delete';
+
+                del.onclick = () => {
+
+                    const previewItems =
+                        Array.from(
+                            previewWrap.querySelectorAll(
+                                '.media-item'
+                            )
+                        );
+
+                    const delIndex =
+                        previewItems.indexOf(item);
+
+                    if (delIndex > -1) {
+
+                        fileList.splice(
+                            delIndex,
+                            1
+                        );
+
+                        base64List.splice(
+                            delIndex,
+                            1
+                        );
+                    }
+
+                    item.remove();
+
+                    if (fileList.length === 0) {
+                        previewWrap.style.display =
+                            'none';
+                    }
+                };
+
+                item.appendChild(img);
+                item.appendChild(del);
+
+                previewWrap.appendChild(item);
+
+                previewWrap.style.display = 'flex';
+            };
+
+            image.src = ev.target.result;
+        };
+
+        reader.readAsDataURL(file);
+    });
+
+    e.target.value = '';
+});
+
+        // ====================== 上传提交 ======================
+        document.getElementById('uploadBtn').addEventListener('click', () => {
+            errorTip.textContent = "";
+            const title = document.getElementById('title').value.trim();
+            const uploader = document.getElementById('uploader').value.trim();
+            const category = document.getElementById('category').value;
+            const keyword = document.getElementById('keyword').value;
+            const eventSituation = document.getElementById('eventSituation').value;
+            const day = document.getElementById('day').value.trim();
+            const month = document.getElementById('month').value.trim();
+            const year = document.getElementById('year').value.trim();
+            const weather = document.getElementById('weather').value.trim();
+            const brief = document.getElementById('briefIntro').value.trim();
+            const intro = document.getElementById('detailedIntro').value.trim();
+
+            if (!title) return errorTip.textContent = "Title required";
+            if (!uploader) return errorTip.textContent = "Uploader required";
+            if (!category) return errorTip.textContent = "Select category";
+            if (!keyword) return errorTip.textContent = "Select keyword";
+            if (!eventSituation) return errorTip.textContent = "Select situation";
+            if (!day || !month || !year) return errorTip.textContent = "Fill date completely";
+            if (!weather) return errorTip.textContent = "Weather required";
+            if (!brief) return errorTip.textContent = "Brief intro required";
+            if (!intro) return errorTip.textContent = "Detailed intro required";
+
+            const loginInfo = JSON.parse(
+            localStorage.getItem('loginState') || '{}'
+            );
+
+            const uploaderUsername =
+            loginInfo.username || '';
+
+            const newData = {
+                id: Date.now(),
+                title, uploader, uploaderUsername, category, keyword, eventSituation,
+                deadline: document.getElementById('deadlineDay').value
+                    ? `${document.getElementById('deadlineDay').value}/${document.getElementById('deadlineMonth').value}/${document.getElementById('deadlineYear').value}`
+                    : '',
+                date: `${day}/${month}/${year}`,
+                weather,
+                location: document.getElementById('locationInput').value || 'No location',
+                latitude: document.getElementById('lat').value,
+                longitude: document.getElementById('lng').value,
+                brief, intro,
+                files: [...base64List]
+            };
+
+            try {
+
+    // 先读取已有数据
+    const list = getData();
+
+    // 添加新数据
+    list.push(newData);
+
+    // 检查存储大小（约5MB限制）
+    const testString = JSON.stringify(list);
+    const sizeMB = new Blob([testString]).size / 1024 / 1024;
+
+    console.log("Current database size:", sizeMB.toFixed(2), "MB");
+
+    // 超过4.5MB提前提醒
+    if (sizeMB > 4.5) {
+        errorTip.textContent =
+            "Database storage is almost full. Please delete old records or reduce image quantity.";
+        return;
+    }
+
+    // 保存
+    saveData(list);
+
+    alert("Upload success!");
+
+    document.getElementById('dataUploadForm').reset();
+    document.getElementById('deadlineGroup').style.display = 'none';
+
+    previewWrap.innerHTML = '';
+    previewWrap.style.display = 'none';
+
+    fileList = [];
+    base64List = [];
+
+}
+catch (err) {
+
+    console.error(err);
+
+    if (
+        err.name === 'QuotaExceededError' ||
+        err.code === 22 ||
+        err.code === 1014
+    ) {
+
+        errorTip.textContent =
+            "Database storage is full. Please delete old records.";
+
+    } else {
+
+        errorTip.textContent =
+            "Upload failed. Please try again.";
+
+    }
+}
+        });
+
+        // 取消
+        document.getElementById('cancelBtn').addEventListener('click', () => {
+            if (confirm('Cancel?')) {
+                document.getElementById('dataUploadForm').reset();
+                document.getElementById('deadlineGroup').style.display = 'none';
+                previewWrap.innerHTML = '';
+                previewWrap.style.display = 'none';
+                fileList = [];
+                base64List = [];
+                errorTip.textContent = "";
+            }
+        });
+
+        // 地图
+        let map, marker;
+        const ALENTEJO = { lat: 38.0551, lng: -7.8606 };
+        document.getElementById('pickLocationBtn').addEventListener('click', () => {
+            document.getElementById('mapModal').style.display = 'flex';
+            if (!map) {
+                const script = document.createElement('script');
+                script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+                script.onload = () => {
+                    map = L.map('map').setView([ALENTEJO.lat, ALENTEJO.lng], 10);
+                    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+                    marker = L.marker([ALENTEJO.lat, ALENTEJO.lng], { draggable: true }).addTo(map);
+                    map.on('click', e => marker.setLatLng(e.latlng));
+                };
+                document.head.appendChild(script);
+            }
+        });
+
+        function closeMap() {
+            document.getElementById('mapModal').style.display = 'none';
+        }
+        function confirmLocation() {
+            if (!marker) return;
+            const pos = marker.getLatLng();
+            document.getElementById('locationInput').value = `Lat ${pos.lat.toFixed(6)}, Lng ${pos.lng.toFixed(6)}`;
+            document.getElementById('lat').value = String(pos.lat.toFixed(6));
+            document.getElementById('lng').value = String(pos.lng.toFixed(6));
+            closeMap();
+        }
+    </script>
+</body>
+</html>

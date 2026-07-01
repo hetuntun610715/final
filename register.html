@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Register</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+        nav{background:#2c3e50;display:flex;justify-content:center;gap:2.5rem;padding:1rem 0;position:sticky;top:0;z-index:1000;}
+        nav a{color:white;text-decoration:none;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;}
+        nav a:hover{color:#a8d5a2;}
+        .container{max-width:500px;margin:3rem auto;padding:0 1.5rem;}
+        .form-title{text-align:center;font-size:1.8rem;margin-bottom:2rem;color:#2c3e50;}
+        .form-group{margin-bottom:1.2rem;}
+        .form-group label{display:block;margin-bottom:0.5rem;color:#333;font-weight:500;}
+        .form-group input{width:100%;padding:0.7rem;border:1px solid #ddd;border-radius:4px;font-size:1rem;}
+        .form-group input:focus{outline:none;border-color:#7a9473;}
+        .btn{width:100%;padding:0.8rem;border:none;border-radius:4px;background:#7a9473;color:white;font-size:1rem;cursor:pointer;margin-top:1rem;}
+        .btn:hover{background:#688062;}
+        .tip{text-align:center;margin-top:1rem;font-size:0.9rem;color:#666;}
+        .tip a{color:#7a9473;text-decoration:none;}
+        .error-tip{color:red;text-align:center;margin:1rem 0;font-size:0.9rem;display:none;}
+
+        /* 角色选择样式 */
+        .role-select {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .role-btn {
+            flex: 1;
+            padding: 0.9rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: #f9f9f9;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.2s;
+            position: relative;
+        }
+        .role-btn:hover {
+            background: #eef;
+            border-color: #7a9473;
+        }
+        .role-btn.active {
+            background: #7a9473;
+            color: white;
+            border-color: #7a9473;
+        }
+
+        /* 悬浮提示 */
+        .tooltip {
+            visibility: hidden;
+            position: absolute;
+            bottom: 110%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            width: 220px;
+            z-index: 10;
+            opacity: 0;
+            transition: 0.2s;
+        }
+        .role-btn:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        /* 专业人员额外字段 */
+        .pro-fields {
+            display: none;
+        }
+        /* 自定义文件选择文字 */
+        input[type="file"] {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">HOME</a>
+        <a href="condition.html">CONDITIONS</a>
+        <a href="about.html">ASSESSMENT</a>        
+        <a href="Database.html">DATABASE</a>
+    </nav>
+
+    <div class="container">
+        <h2 class="form-title">REGISTER ACCOUNT</h2>
+        <div class="error-tip" id="errorTip"></div>
+
+        <!-- 角色选择 -->
+        <div class="role-select">
+            <button type="button" class="role-btn" id="ordinaryBtn">
+                Ordinary personnel
+                <span class="tooltip">such as farmers, local residents and so on</span>
+            </button>
+            <button type="button" class="role-btn" id="proBtn">
+                Professionals
+                <span class="tooltip">such as activists, personnel from relevant institutions, experts in related fields, and so on</span>
+            </button>
+        </div>
+
+        <form id="registerForm">
+            <!-- 通用字段 -->
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Create a username" required>
+            </div>
+            <div class="form-group">
+                <label>Email</label>
+                <input type="email" id="email" placeholder="Enter your email" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Create a password (at least 6 chars)" required>
+            </div>
+            <div class="form-group">
+                <label>Confirm Password</label>
+                <input type="password" id="confirmPwd" placeholder="Confirm your password" required>
+            </div>
+
+            <!-- 专业人员额外字段 -->
+            <div class="pro-fields" id="proFields">
+                <div class="form-group">
+                    <label>Real Full Name</label>
+                    <input type="text" id="realName" placeholder="Enter your real name">
+                </div>
+                <div class="form-group">
+                    <label>Identity Information</label>
+                    <input type="text" id="identity" placeholder="e.g. Expert, Researcher, Activist">
+                </div>
+                <div class="form-group">
+                    <label>Upload Qualification Certificate</label>
+                    <!-- accept 仅限制文件类型，无中文 -->
+                    <input type="file" id="certFile" accept="image/*">
+                </div>
+            </div>
+
+            <button type="submit" class="btn">REGISTER</button>
+        </form>
+
+        <p class="tip">Already have an account? <a href="login.html">Login here</a></p>
+    </div>
+
+    <script>
+        const USER_LIST_KEY = 'userList';
+        const registerForm = document.getElementById('registerForm');
+        const errorTip = document.getElementById('errorTip');
+
+        const ordinaryBtn = document.getElementById('ordinaryBtn');
+        const proBtn = document.getElementById('proBtn');
+        const proFields = document.getElementById('proFields');
+
+        let selectedRole = null; // ordinary / professional
+
+        // 选择普通用户
+        ordinaryBtn.addEventListener('click', () => {
+            selectedRole = 'ordinary';
+            ordinaryBtn.classList.add('active');
+            proBtn.classList.remove('active');
+            proFields.style.display = 'none';
+            document.getElementById('realName').removeAttribute('required');
+            document.getElementById('identity').removeAttribute('required');
+            document.getElementById('certFile').removeAttribute('required');
+        });
+
+        // 选择专业人员
+        proBtn.addEventListener('click', () => {
+            selectedRole = 'professional';
+            proBtn.classList.add('active');
+            ordinaryBtn.classList.remove('active');
+            proFields.style.display = 'block';
+            document.getElementById('realName').setAttribute('required', true);
+            document.getElementById('identity').setAttribute('required', true);
+            document.getElementById('certFile').setAttribute('required', true);
+        });
+
+        const getUserList = () => JSON.parse(localStorage.getItem(USER_LIST_KEY) || '[]');
+        const saveUserList = (list) => localStorage.setItem(USER_LIST_KEY, JSON.stringify(list));
+
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            // 必须选择角色
+            if (!selectedRole) {
+                showError('Please select your role first!');
+                return;
+            }
+
+            const email = document.getElementById('email').value.trim();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const confirmPwd = document.getElementById('confirmPwd').value;
+
+            // 密码校验
+            if (password.length < 6) {
+                showError('Password must be at least 6 characters!');
+                return;
+            }
+            if (password !== confirmPwd) {
+                showError('Passwords do not match!');
+                return;
+            }
+
+            const userList = getUserList();
+            if (userList.some(u => u.email === email)) {
+                showError('Email already registered!');
+                return;
+            }
+            if (userList.some(u => u.username === username)) {
+                showError('Username already taken!');
+                return;
+            }
+
+            // 构建用户对象
+            const newUser = {
+                email,
+                username,
+                password,
+                role: selectedRole,
+                isVerified: true
+            };
+
+            // 专业人员追加信息
+            if (selectedRole === 'professional') {
+                newUser.realName = document.getElementById('realName').value.trim();
+                newUser.identity = document.getElementById('identity').value.trim();
+                newUser.certificateDisplay = true; // Default display certificate
+            }
+
+            userList.push(newUser);
+            saveUserList(userList);
+
+            alert('Registration successful! Please login.');
+            window.location.href = 'login.html';
+        });
+
+        function showError(msg) {
+            errorTip.textContent = msg;
+            errorTip.style.display = 'block';
+            setTimeout(() => errorTip.style.display = 'none', 3000);
+        }
+    </script>
+</body>
+</html>

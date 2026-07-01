@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Database Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+        nav{background:#2c3e50;display:flex;justify-content:center;gap:2.5rem;padding:1rem 0;position:sticky;top:0;z-index:1000;}
+        nav a{color:white;text-decoration:none;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;}
+        nav a:hover{color:#a8d5a2;}
+        .header-bar{background:#7a9473;color:white;display:flex;justify-content:space-between;align-items:center;padding:1rem 1.5rem;}
+        .header-left h1{font-size:1.5rem;font-weight:600;}
+        .header-right{display:flex;gap:3rem;}
+        .stat-item{text-align:right;}
+        .stat-value{font-size:1.2rem;font-weight:bold;}
+        .stat-label{font-size:0.85rem;opacity:0.9;}
+        .search-bar{background:white;padding:0.75rem 1rem;display:flex;justify-content:flex-end;gap:1rem;align-items:center;}
+        .search-bar input{padding:0.4rem;border:1px solid #ccc;border-radius:2px;}
+        .search-bar button{padding:0.4rem 1rem;background:#7a9473;color:white;border:none;cursor:pointer;border-radius:2px;}
+        .view-switch{background:#f5f5f5;padding:0.5rem;display:flex;gap:0.25rem;}
+        .view-btn{padding:0.3rem 0.6rem;border:1px solid #aaa;background:#eee;cursor:pointer;border-radius:3px;font-size:0.9rem;}
+        .view-btn.active{background:white;border-color:#333;}
+        .region-select{padding:0.3rem 0.5rem;border:1px solid #aaa;border-radius:3px;font-size:0.9rem;cursor:pointer;background:white;}
+        
+        .map-container {
+            position: relative;
+            height:calc(100vh - 220px);
+            width:100%;
+        }
+        #map{height:100%;width:100%;}
+
+        /* 还原原版半透明白色，删除黄色背景 */
+        .layer-control {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background-color: rgba(255,255,255,0.75);
+            backdrop-filter: blur(4px);
+            padding: 1rem;
+            z-index: 1000;
+            min-width: 220px;
+            border: 1px solid #7a9473;
+            border-radius: 4px;
+        }
+        .layer-control h2 {
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+            color: #2c3e50;
+            text-align: center;
+        }
+        .layer-control p {
+            font-size:0.85rem; 
+            margin-bottom:1rem; 
+            color:#666;
+            text-align: center;
+        }
+        .layer-btn {
+            display: block;
+            width: 100%;
+            background: rgba(255,255,255,0.6);
+            border: 1px solid #ddd;
+            color: #2c3e50;
+            padding: 0.7rem;
+            text-align: left;
+            cursor: pointer;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            margin-bottom: 0.5rem;
+            border-radius: 3px;
+        }
+        .layer-btn:hover, .layer-btn.active {
+            background-color: #7a9473;
+            color: white;
+            border-color: #7a9473;
+        }
+
+        .custom-popup .leaflet-popup-content-wrapper {
+            background: #fff;
+            border: 3px solid #7a9473;
+            border-radius: 0;
+            padding: 15px;
+            width: 280px;
+        }
+        .custom-popup .leaflet-popup-tip {
+            background: #7a9473;
+            border: none;
+        }
+        .popup-card {
+            position: relative;
+            min-height: 340px;
+            padding-bottom: 40px;
+        }
+        .popup-card img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+            border: 1px solid #ccc;
+            margin-bottom: 10px;
+        }
+        .popup-card .title {
+            font-size: 20px;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .popup-card p {
+            margin: 4px 0;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+        .popup-enter-btn {
+            position: absolute;
+            bottom: 10px;
+            right: 0;
+            padding: 3px 10px;
+            border: 1px solid #7a9473;
+            background: #fff;
+            font-size: 12px;
+            cursor: pointer;
+        }
+
+        footer{background:#7a9473;color:white;text-align:center;padding:0.75rem;font-size:0.95rem;}
+
+        /* COS2018 图例 */
+
+.legend-panel{
+
+    position:absolute;
+    top:20px;
+    right:20px;
+    background:rgba(255,255,255,0.95);
+
+    padding:10px;
+
+    z-index:1000;
+
+    width:210px;
+
+    border:1px solid #7a9473;
+    border-radius:4px;
+
+    display:none;
+
+    box-shadow:0 2px 8px rgba(0,0,0,.15);
+
+}
+
+#floodLegend{
+    display:none;
+}
+
+#cosLegend{
+    display:none;
+}
+
+#aquiferLegend{
+    display:none;
+}
+
+.legend-panel h3{
+
+    margin-bottom:8px;
+
+    color:#2c3e50;
+
+    font-size:13px;
+
+    text-align:center;
+}
+
+.legend-item{
+
+    display:flex;
+
+    align-items:center;
+
+    margin-bottom:5px;
+
+    font-size:12px;
+}
+
+.legend-color{
+
+    width:18px;
+
+    height:18px;
+
+    margin-right:10px;
+
+    border:1px solid #999;
+}
+
+/* 六个分类颜色 */
+
+.forest{
+    background:#3FA34D;
+}
+
+.agriculture{
+    background:#E3D34D;
+}
+
+.rice{
+    background:#C6E65A;
+}
+
+.water{
+    background:#4A90E2;
+}
+
+.wetland{
+    background:#8C6B3F;
+}
+
+.urban{
+    background:#D64545;
+}
+
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">HOME</a>
+        <a href="condition.html">CONDITIONS</a>
+        <a href="about.html">ASSESSMENT</a>        
+        <a href="Database.html">DATABASE</a>
+    </nav>
+
+    <div class="header-bar">
+        <div class="header-left"><h1>PORTUGAL</h1></div>
+        <div class="header-right">
+            <div class="stat-item">
+                <div class="stat-value" id="totalCount">0</div>
+                <div class="stat-label">Registrant</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-value" id="dataCount">0</div>
+                <div class="stat-label">Data volume</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="search-bar">
+
+    <input
+        id="searchInput"
+        type="text"
+        placeholder="Search..."
+    >
+
+    <button id="searchBtn">
+        Search
+    </button>
+
+</div>
+
+    <div class="view-switch">
+        <button class="view-btn active">Map</button>
+        <button class="view-btn" onclick="location.href='Database grid.html'">Grid</button>
+        <button class="view-btn" onclick="location.href='database list.html'">List</button>
+        <select
+    class="region-select"
+    id="regionSelect"
+    size="1"
+    style="
+        width:180px;
+        max-height:35px;
+        overflow-y:auto;
+    "
+>
+           <option value="">All Districts</option>
+
+<option value="Aveiro">Aveiro</option>
+<option value="Beja">Beja</option>
+<option value="Braga">Braga</option>
+<option value="Bragança">Bragança</option>
+<option value="Castelo Branco">Castelo Branco</option>
+<option value="Coimbra">Coimbra</option>
+<option value="Évora">Évora</option>
+<option value="Faro">Faro</option>
+<option value="Guarda">Guarda</option>
+<option value="Leiria">Leiria</option>
+<option value="Lisboa">Lisboa</option>
+<option value="Portalegre">Portalegre</option>
+<option value="Porto">Porto</option>
+<option value="Santarém">Santarém</option>
+<option value="Setúbal">Setúbal</option>
+<option value="Viana do Castelo">Viana do Castelo</option>
+<option value="Vila Real">Vila Real</option>
+<option value="Viseu">Viseu</option>
+        </select>
+    </div>
+
+    <div class="map-container">
+        <div id="map"></div>
+        
+        <div id="cosLegend" class="legend-panel">
+
+    <h3>LAND USE LEGEND</h3>
+
+    <div class="legend-item">
+        <span class="legend-color forest"></span>
+        Forest
+    </div>
+
+    <div class="legend-item">
+        <span class="legend-color agriculture"></span>
+        Agriculture
+    </div>
+
+    <div class="legend-item">
+        <span class="legend-color rice"></span>
+        Rice Fields
+    </div>
+
+    <div class="legend-item">
+        <span class="legend-color water"></span>
+        Water Bodies
+    </div>
+
+    <div class="legend-item">
+        <span class="legend-color wetland"></span>
+        Wetlands
+    </div>
+
+    <div class="legend-item">
+        <span class="legend-color urban"></span>
+        Urban Areas
+    </div>
+
+</div>
+
+    <div id="aquiferLegend" class="legend-panel">
+
+    <h3>AQUIFER INFORMATION</h3>
+
+    <div id="aquiferLegendContent">
+
+        Click an aquifer to view information.
+
+    </div>
+
+</div>
+
+<div id="floodLegend" class="legend-panel">
+
+    <h3>FLOOD RISK</h3>
+
+    <div class="legend-item">
+        <span class="legend-color" style="background:#ff2d2d"></span>
+        Very High
+    </div>
+
+    <div class="legend-item">
+        <span class="legend-color" style="background:#fff04d"></span>
+        High
+    </div>
+
+    <div class="legend-item">
+        <span class="legend-color" style="background:#44aa44"></span>
+        Moderate
+    </div>
+
+    <div class="legend-item">
+        <span class="legend-color" style="background:#66ffff"></span>
+        Low
+    </div>
+
+</div>
+        
+        <div class="layer-control">
+            <h2>HIERARCHICAL INFORMATION</h2>
+            <p>When different levels are selected, different information layers will appear on the map.</p>
+            <button class="layer-btn" data-layer="aquifer">AQUIFER</button>
+            <button class="layer-btn" data-layer="pollution">POLLUTION</button>
+            <button class="layer-btn" data-layer="rain">FLOOD</button>
+            <button class="layer-btn" data-layer="subsidence">LAND SUBSIDENCE</button>
+            <button class="layer-btn" data-layer="plantation">LAND USE (COS2018)</button>
+            <button class="layer-btn" data-layer="pending">PENDING DETERMINATION</button>
+        </div>
+    </div>
+
+    <footer>WELCOME TO JOIN US!</footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/esri-leaflet@3.0.14/dist/esri-leaflet.js"></script>
+
+<script src="data/aquifer.js"></script>
+<script src="data/districts.js"></script>
+    <script>
+        // 初始中心：葡萄牙阿连特茹 固定坐标 + 原版卫星底图（无中文）
+        const map = L.map('map').setView([38.0551, -7.8606], 9);
+        // 还原原版ArcGIS全球卫星图，无中文标签
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+        }).addTo(map);
+
+        // COS2018 土地利用图层
+const cos2018Layer = L.esri.dynamicMapLayer({
+    url: "https://sigservices.icnf.pt/server/rest/services/BDG/COS2018_ptcontinental/MapServer",
+    opacity: 0.65
+});
+
+const floodLayer = L.esri.dynamicMapLayer({
+    url:"https://sniambgeoogc.apambiente.pt/getogc/rest/services/Visualizador/PGRI_2C_Perigo_IGT/MapServer",
+    opacity:0.7
+});
+
+const districtLayer = L.geoJSON(
+
+    districtData.map(item => ({
+
+        type: "Feature",
+
+        geometry: item.geo_shape.geometry,
+
+        properties: {
+
+            name: item.dis_name
+
+        }
+
+    })),
+
+    {
+
+        style: {
+
+            color: "#ffffff",
+
+            weight: 0,
+
+            fillOpacity: 0
+
+        }
+
+    }
+
+).addTo(map);
+let searchText = "";
+const aquiferColors = {};
+const colorList = [
+    "#e63946",
+    "#2a9d8f",
+    "#457b9d",
+    "#f4a261",
+    "#6a994e",
+    "#8d99ae",
+    "#bc6c25",
+    "#8338ec",
+    "#ff006e",
+    "#3a86ff",
+    "#ffbe0b",
+    "#06d6a0"
+];
+
+let colorIndex = 0;
+
+let aquiferLayer = L.geoJSON(null,{
+    style:function(feature){
+
+        const name = feature.properties.nome;
+
+        if(!aquiferColors[name]){
+            aquiferColors[name]=colorList[colorIndex % colorList.length];
+            colorIndex++;
+        }
+
+        return{
+            color:"#333",
+            weight:1,
+            fillColor:aquiferColors[name],
+            fillOpacity:0.45
+        };
+    },
+
+    onEachFeature:function(feature,layer){
+
+    layer.on("click",function(){
+
+        document.getElementById("aquiferLegend").style.display="block";
+
+        document.getElementById("aquiferLegendContent").innerHTML = `
+
+<div class="legend-item">
+
+    <span class="legend-color"
+    style="background:${aquiferColors[feature.properties.nome]}">
+    </span>
+
+    <b>${feature.properties.nome}</b>
+
+</div>
+
+<hr>
+
+<p><b>Code:</b><br>${feature.properties.codigo}</p>
+
+<p><b>River Basin:</b><br>${feature.properties.regiao_hid}</p>
+
+`;
+
+updateLegendPosition();
+    });
+
+}
+
+});
+
+aquiferData.features.forEach((f,index)=>{
+    f.properties.id=index;
+});
+
+aquiferLayer.addData(aquiferData);
+
+
+
+console.log(aquiferLayer.getLayers().length);
+
+        // 图层（保持原样，不影响点颜色）
+        const layers = {
+            aquifer: aquiferLayer,
+            pollution: L.polygon([], { color: '#ff4444', weight: 2, fillColor: '#ff4444', fillOpacity: 0.3 }),
+            rain: floodLayer,
+            subsidence: L.polygon([], { color: '#aa44ff', weight: 2, fillColor: '#aa44ff', fillOpacity: 0.3 }),
+            plantation: cos2018Layer,
+            pending: L.polygon([], { color: '#888888', weight: 2, fillColor: '#888888', fillOpacity: 0.3 })
+        };
+
+        // 图层切换按钮【修复变量笔误 layer -> layerName】
+        const buttons = document.querySelectorAll('.layer-btn');
+        buttons.forEach(btn => {
+
+    btn.addEventListener('click', () => {
+
+        const layerName = btn.dataset.layer;
+
+        const layer = layers[layerName];
+
+        if (map.hasLayer(layer)) {
+
+            map.removeLayer(layer);
+
+            btn.classList.remove('active');
+
+            if(layerName === 'plantation'){
+
+                document.getElementById('cosLegend').style.display = 'none';}
+                updateLegendPosition();
+            if(layerName === 'rain'){
+
+    document.getElementById('floodLegend').style.display = 'none';}
+if(layerName === 'aquifer'){
+    document.getElementById('aquiferLegend').style.display='none';}
+
+        } else {
+
+            map.addLayer(layer);
+
+            btn.classList.add('active');
+
+            if(layerName === 'plantation'){
+    document.getElementById('cosLegend').style.display = 'block';}
+
+if(layerName === 'rain'){
+    document.getElementById('floodLegend').style.display = 'block';}
+    if(layerName === 'aquifer'){
+    document.getElementById('aquiferLegend').style.display='block';}
+    updateLegendPosition();
+            }
+
+        });
+
+    });
+        // 获取本地数据
+        function getData() {
+            try { 
+                return JSON.parse(localStorage.getItem('dataList') || '[]'); 
+            } catch (e) { 
+                return []; 
+            }
+        }
+
+        function goToDetail(index){
+
+    localStorage.setItem(
+        'fromPage',
+        'databasemap.html'
+    );
+
+    localStorage.setItem(
+        'currentDetailIndex',
+        index
+    );
+
+    location.href='detail.html';
+
+}
+
+        // 渲染标记点，增加zIndexOffset实现层级：红色紧急点永远置顶
+        function renderAllMarkers(filterRegion = '') {
+            const data = getData();
+            map.eachLayer(layer => {
+                if (layer.options?.className === 'dataMarker') map.removeLayer(layer);
+            });
+
+            let filteredData = data;
+            if(searchText){
+
+    const text = searchText.toLowerCase();
+
+    filteredData = filteredData.filter(item=>{
+
+        return (
+
+            (item.title || "").toLowerCase().includes(text) ||
+
+            (item.uploader || "").toLowerCase().includes(text) ||
+
+            (item.category || "").toLowerCase().includes(text) ||
+
+            (item.keyword || "").toLowerCase().includes(text) ||
+
+            (item.weather || "").toLowerCase().includes(text) ||
+
+            (item.location || "").toLowerCase().includes(text) ||
+
+            (item.brief || "").toLowerCase().includes(text) ||
+
+            (item.intro || "").toLowerCase().includes(text)
+
+        );
+
+    });
+
+}
+
+if(filterRegion){
+
+    const targetLayer = districtLayer.getLayers().find(layer =>
+
+        layer.feature.properties.name === filterRegion
+
+    );
+
+    if(targetLayer){
+
+        filteredData = data.filter(item=>{
+
+            const lat = parseFloat(item.latitude);
+
+            const lng = parseFloat(item.longitude);
+
+            if(isNaN(lat)||isNaN(lng)) return false;
+
+            return targetLayer.getBounds().contains([lat,lng]);
+
+        });
+
+    }
+
+}
+
+            filteredData.forEach((item, index) => {
+                const lat = parseFloat(item.latitude) || 38.0551;
+                const lng = parseFloat(item.longitude) || -7.8606;
+
+                // 根据数据类型自动设置颜色 + 层级
+                // 根据上传页面的 Event Situation 自动设置颜色和层级
+
+let markerColor = '#cccccc';
+let zIndex = 100;
+
+const situation = item.eventSituation || '';
+
+if (situation === 'Emergency') {
+
+    markerColor = '#ff0000';   // 红色
+    zIndex = 10000;            // 永远最上层
+
+}
+else if (situation === 'continuous') {
+
+    markerColor = '#ff9500';   // 橙色
+    zIndex = 5000;
+
+}
+else if (situation === 'only recording') {
+
+    markerColor = '#ffdd00';   // 黄色
+    zIndex = 1000;
+
+}
+
+                // 生成带颜色的标记点
+                const marker = L.marker([lat, lng], {
+                    className: 'dataMarker',
+                    zIndexOffset: zIndex,
+                    icon: L.divIcon({
+                        html: `<div style="width:16px;height:16px;background:${markerColor};border-radius:50%;border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,0.4);"></div>`,
+                        iconSize: [16, 16]
+                    })
+                }).addTo(map);
+
+                // 弹窗内容不变
+                const img = item.files?.[0] || '';
+                const imgHtml = img 
+                    ? `<img src="${img}" alt="Photo" />` 
+                    : `<div style="width:100%;height:160px;background:#eee;border:1px solid #ccc;"></div>`;
+
+                const popupContent = `
+                <div class="popup-card">
+                    ${imgHtml}
+                    <div class="title">${item.title || 'title'}</div>
+                    <p>Uploader: ${item.uploader || 'xxx'}</p>
+                    <p>Category: ${item.category || 'xxxx'}</p>
+                    <p>Type: ${item.type || 'default'}</p>
+                    <p>Key words: ${item.keyword || 'xxx, xxx'}</p>
+                    <p>Location: ${item.location || 'xxx, xxx'}</p>
+                    <p>Brief Introduction:</p>
+                    <p>${item.brief || 'No description'}</p>
+                    <button class="popup-enter-btn" onclick="goToDetail(${index})">enter</button>
+                </div>`;
+
+                marker.bindPopup(popupContent, { className: 'custom-popup', maxWidth: 280 });
+            });
+        }
+
+        // 更新统计
+        function updateStats() {
+            const data = getData();
+            document.getElementById('totalCount').innerText = data.length;
+            document.getElementById('dataCount').innerText = data.length;
+        }
+
+        // 区域筛选
+        document.getElementById("regionSelect").addEventListener("change",function(){
+
+    const district=this.value;
+
+    renderAllMarkers(district);
+
+    if(district===""){
+
+        districtLayer.eachLayer(function(layer){
+
+            layer.setStyle({
+                color:"#ffffff",
+                weight:0
+            });
+
+        });
+
+        map.setView([38.0551,-7.8606],9);
+
+    }else{
+
+        zoomDistrict(district);
+
+    }
+
+});
+document.getElementById("searchBtn").onclick=function(){
+
+    searchText=document
+        .getElementById("searchInput")
+        .value
+        .trim();
+
+    renderAllMarkers(
+        document.getElementById("regionSelect").value
+    );
+
+};
+        // 初始化
+        renderAllMarkers();
+        updateStats();
+        function updateLegendPosition(){
+
+    const legends = [
+        document.getElementById("aquiferLegend"),
+        document.getElementById("floodLegend"),
+        document.getElementById("cosLegend")
+    ];
+
+    let top = 20;
+
+    legends.forEach(legend=>{
+
+        if(legend && legend.style.display !== "none"){
+
+            legend.style.top = top + "px";
+
+            top += legend.getBoundingClientRect().height + 15;
+
+        }
+
+    });
+
+}
+function zoomDistrict(name){
+
+    districtLayer.eachLayer(function(layer){
+
+        const district = layer.feature.properties.name;
+
+        if(district === name){
+
+            layer.setStyle({
+
+                color:"#4CAF50",
+
+                weight:5,
+
+                fillColor:"#4CAF50",
+
+                fillOpacity:0.08
+
+            });
+
+            map.fitBounds(layer.getBounds(),{
+
+                padding:[50,50],
+
+                maxZoom:10
+
+            });
+
+        }else{
+
+            layer.setStyle({
+
+                color:"#ffffff",
+
+                weight:0,
+
+                fillOpacity:0
+
+            });
+
+        }
+
+    });
+
+}
+    </script>
+</body>
+</html>

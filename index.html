@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Environmental Impact Assessment Shared Database</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            line-height: 1.6;
+            background: #fff;
+        }
+
+        /* 顶部轮播容器 */
+        .banner {
+            position: relative;
+            width: 100%;
+            min-height: 60vh;
+            overflow: hidden;
+        }
+
+        .carousel-images {
+            position: relative;
+            width: 100%;
+            height: 0;
+            padding-bottom: 60%;
+        }
+
+        .carousel-images img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: brightness(0.5);
+            opacity: 0;
+            animation: fade 15s infinite;
+        }
+
+        .carousel-images img:nth-child(1) { animation-delay: 0s; }
+        .carousel-images img:nth-child(2) { animation-delay: 3s; }
+        .carousel-images img:nth-child(3) { animation-delay: 6s; }
+        .carousel-images img:nth-child(4) { animation-delay: 9s; }
+        .carousel-images img:nth-child(5) { animation-delay: 12s; }
+        .carousel-images img:nth-child(6) { animation-delay: 15s; }
+        .carousel-images img:nth-child(7) { animation-delay: 18s; }
+        .carousel-images img:nth-child(8) { animation-delay: 21s; }
+
+        @keyframes fade {
+            0%    { opacity: 0; }
+            5%    { opacity: 1; }
+            30%   { opacity: 1; }
+            35%   { opacity: 0; }
+            100%  { opacity: 0; }
+        }
+
+        /* 底部渐变遮罩 */
+        .banner-fade-bottom {
+            position: absolute;
+            left: 0;
+            bottom: 0;
+            width: 100%;
+            height: 30%;
+            background: linear-gradient(to bottom, transparent, #ffffff);
+            z-index: 4;
+            pointer-events: none;
+        }
+
+        /* 顶部导航栏 */
+        nav {
+            position: absolute;
+            top: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            z-index: 10;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-size: 1rem;
+            margin: 0 25px;
+            letter-spacing: 1px;
+            position: relative;
+        }
+        nav::after {
+            content: "";
+            position: absolute;
+            left: 15%;
+            right: 15%;
+            bottom: -12px;
+            height: 1px;
+            background: #ffffff;
+        }
+
+        /* 左侧大主标题 */
+        .banner-main-title {
+            position: absolute;
+            top: 35%;
+            left: 8%;
+            color: white;
+            font-size: 5rem;
+            font-weight: 900;
+            line-height: 1.1;
+            text-shadow: 2px 2px 10px rgba(0,0,0,0.7);
+            z-index: 5;
+        }
+        .banner-sub-title {
+            position: absolute;
+            top: 52%;
+            left: 8%;
+            color: #fff;
+            font-size: 1.8rem;
+            opacity: 0.9;
+            z-index: 5;
+        }
+
+        /* 底部三栏文字布局：向上移动，避开底部白色渐变区域 */
+        .banner-bottom-text-row {
+            position: absolute;
+            left: 8%;
+            right: 8%;
+            bottom: 22%; /* 从8%上调到22%，文字整体上移，不再被渐变盖住 */
+            display: flex;
+            gap: 30px;
+            justify-content: space-between;
+            z-index: 5;
+        }
+        .banner-col-text {
+            flex: 1;
+            color: #ffffff;
+            font-size: 1rem; /* 稍微放大字号提升可读性 */
+            line-height: 1.55;
+            opacity: 1; /* 完全不透明，文字更清晰 */
+        }
+
+        /* 下方介绍内容区 */
+        .intro-section {
+            padding: 40px 8%;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .intro-section h2 {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .intro-section p {
+            max-width: 800px;
+            margin: 0 auto 40px;
+            font-size: 1.1rem;
+            text-align: justify;
+            text-justify: inter-word;
+            text-align-last: left;
+        }
+
+        /* 三张并排卡片 */
+        .triple-cards-wrap {
+            display: flex;
+            gap: 24px;
+            width: 100%;
+            margin: 50px 0;
+        }
+
+        .triple-card {
+            flex: 1;
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid #85a68a;
+        }
+
+        .triple-card img {
+            width: 100%;
+            height: auto;
+            display: block;
+            transition: transform 0.35s ease;
+        }
+
+        .card-title {
+            position: absolute;
+            bottom: 15px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 900;
+            z-index: 2;
+            text-shadow: 
+                0 0 4px rgba(0,0,0,0.9),
+                0 0 8px rgba(0,0,0,0.9),
+                1px 1px 3px rgba(0,0,0,1),
+                -1px -1px 3px rgba(0,0,0,1);
+        }
+
+        .card-hover-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            color: white;
+            padding: 20px;
+        }
+
+        .card-hover-desc {
+            font-size: 1rem;
+            line-height: 1.5;
+            text-align: justify;
+            text-justify: inter-word;
+            text-align-last: left;
+        }
+
+        .triple-card:hover .card-hover-overlay {
+            opacity: 1;
+        }
+        .triple-card:hover img {
+            transform: scale(1.06);
+        }
+
+        footer {
+            background-color: #85a68a;
+            color: white;
+            text-align: center;
+            padding: 15px;
+            margin-top: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="banner">
+        <div class="carousel-images">
+            <img src="picture/_MG_2977.jpg" alt="轮播图1">
+            <img src="picture/_MG_3111.jpg" alt="轮播图2">
+            <img src="picture/_MG_3163.jpg" alt="轮播图3">
+            <img src="picture/_MG_3058.jpg" alt="轮播图4">
+            <img src="picture/_MG_3459.jpg" alt="轮播图5">
+            <img src="picture/_MG_3046.jpg" alt="轮播图6">
+            <img src="picture/30.png" alt="轮播图7">
+            <img src="picture/31.png" alt="轮播图8">
+        </div>
+
+        <nav>
+            <a href="index.html">HOME</a>
+            <a href="condition.html">CONDITIONS</a>
+            <a href="about.html">ASSESSMENT</a>            
+            <a href="Database.html">DATABASE</a>
+        </nav>
+
+        <!-- 左侧主副标题 -->
+        <h1 class="banner-main-title">Beneath The Surface</h1>
+        <p class="banner-sub-title">Fragmented aquifer</p>
+
+        <!-- 轮播图底部三栏文本 -->
+        <div class="banner-bottom-text-row">
+            <div class="banner-col-text">
+                My project focuses on the environmental issues caused by the expansion of avocado plantations - the depletion and pollution of aquifers and the land subsidence resulting from the depletion of aquifers.I start with the avocado (citrus) plantation project that Aquaterra Company in the Alentejo region of Portugal is applying for. 
+            </div>
+            <div class="banner-col-text">
+                By analyzing its environmental impact assessment (EIA) documents, environmental data, and local ecological problems, and through communication and interviews with local members João Paulo Gilbar and Maria Antonia from the Portuguese environmental protection organization Alcácer p'lo Ambiente, I study how agricultural capital expansion affects land, water resources and ecosystems.
+            </div>
+            
+        </div>
+
+        <div class="banner-fade-bottom"></div>
+    </div>
+
+    <!-- 下方独立内容区卡片部分保留 -->
+    <div class="intro-section">
+        <h2>INTRODUCTION</h2>
+        <p>
+           This website aims to create an open digital platform to help the public understand complex environmental impact assessment documents and the environmental impacts brought about by agricultural expansion. The platform supports the sharing of data, cases and tools, increasing the observation records of environmental issues by local non-professionals in Portugal (such as farmers and residents). It makes it easier for non-professionals to access, understand and use environmental information, enabling them to participate in environmental discussions and supervision, thereby participating in the environmental decision-making process and forming a public-accessible, available and shareable knowledge resource system.
+        </p>
+
+        <div class="triple-cards-wrap">
+            <a href="condition.html" class="triple-card">
+                <img src="picture/66.png" alt="Environment">
+                <div class="card-title">CONDITIONS</div>
+                <div class="card-hover-overlay">
+                    <div class="card-hover-desc">This section is an analysis of the current environmental issues in Portugal, which consists of three main parts: hydrological imbalance, agricultural pollution, and land subsidence. It conducts the investigation and presentation through model animations, data analysis, and interviews with local partners.</div>
+                </div>
+            </a>
+
+            <a href="about.html" class="triple-card">
+                <img src="picture/67.png" alt="EIA">
+                <div class="card-title">ASSESSMENT</div>
+                <div class="card-hover-overlay">
+                    <div class="card-hover-desc">This section takes the avocado plantations under the Aquaterra brand that are still in the application stage as examples to analyze the operational background and principles of the EIA documents, helping to understand how to read EIA documents.</div>
+                </div>
+            </a>
+
+            <a href="Database.html" class="triple-card">
+                <img src="picture/68.png" alt="Database">
+                <div class="card-title">DATABASE</div>
+                <div class="card-hover-overlay">
+                    <div class="card-hover-desc">This shared database is a collaborative platform, accessible to local residents, farmers, members of environmental activist organizations, etc. It is used to collect environmental data related to various regions in Portugal, local observation records, official documents, and community knowledge.</div>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <footer>
+        WELCOME TO JOIN US!
+    </footer>
+</body>
+</html>

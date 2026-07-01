@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>List View - 交互数据地图平台</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+        nav{background:#2c3e50;display:flex;justify-content:center;gap:2.5rem;padding:1rem 0;position:sticky;top:0;z-index:1000;}
+        nav a{color:white;text-decoration:none;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;}
+        nav a:hover{color:#a8d5a2;}
+        .header-bar{background:#7a9473;color:white;display:flex;justify-content:space-between;align-items:center;padding:1rem 1.5rem;}
+        .header-left h1{font-size:1.5rem;font-weight:600;}
+        .header-right{display:flex;gap:3rem;}
+        .stat-item{text-align:right;}
+        .stat-value{font-size:1.2rem;font-weight:bold;}
+        .stat-label{font-size:0.85rem;opacity:0.9;}
+        .search-bar{background:white;padding:0.75rem 1rem;display:flex;justify-content:flex-end;gap:1rem;align-items:center;}
+        .search-bar input{padding:0.4rem;border:1px solid #ccc;border-radius:2px;}
+        .search-bar button{padding:0.4rem 1rem;background:#7a9473;color:white;border:none;cursor:pointer;border-radius:2px;}
+        .view-switch{background:#f5f5f5;padding:0.5rem;display:flex;gap:0.25rem;}
+        .view-btn{padding:0.3rem 0.6rem;border:1px solid #aaa;background:#eee;cursor:pointer;border-radius:3px;font-size:0.9rem;}
+        .view-btn.active{background:white;border-color:#333;}
+        .region-select{padding:0.3rem 0.5rem;border:1px solid #aaa;border-radius:3px;font-size:0.9rem;cursor:pointer;background:white;}
+        .list-container{padding:1rem 1.5rem;min-height:calc(100vh - 280px);}
+        .list-item{border:2px solid #7a9473;padding:1rem;margin-bottom:0.8rem;cursor:pointer;line-height:1.6;font-size:0.9rem;display:flex;gap:1rem;align-items:flex-start;position:relative;}
+        .list-item:hover{background:#f8f8f8;}
+        .list-item h4{margin-bottom:0.3rem;font-size:1rem;}
+        .list-img{width:120px;height:90px;object-fit:cover;border:1px solid #ccc;flex-shrink:0;}
+        .enter-btn{position:absolute;bottom:10px;right:10px;padding:2px 8px;border:1px solid #7a9473;background:white;font-size:0.8rem;cursor:pointer;}
+        .empty-tip{text-align:center;padding:4rem 0;color:#666;font-size:1rem;}
+        .pagination{display:none;justify-content:center;align-items:center;gap:0.3rem;padding:1.5rem 0;}
+        .pagination.show{display:flex;}
+        .page-btn{width:24px;height:24px;border:1px solid #aaa;background:white;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:0.85rem;}
+        .page-btn.active{background:#ddd;border-color:#666;}
+        footer{background:#7a9473;color:white;text-align:center;padding:0.75rem;font-size:0.95rem;}
+        .filter-bar{
+    padding:15px 25px;
+    border-bottom:1px solid #ddd;
+}
+
+.filter-row{
+    display:flex;
+    align-items:center;
+    flex-wrap:wrap;
+    gap:12px;
+    margin-bottom:12px;
+}
+
+.filter-title{
+    width:90px;
+    font-weight:bold;
+}
+
+.filter-tag{
+    padding:5px 10px;
+    border:1px solid transparent;
+    border-radius:4px;
+    cursor:pointer;
+}
+
+.filter-tag:hover{
+    border:1px solid #7a9473;
+}
+
+.filter-tag.active{
+    border:1px solid #7a9473;
+    background:#eef4ec;
+}
+    </style>
+</head>
+<body>
+    <nav>
+            <a href="index.html">HOME</a>
+            <a href="condition.html">CONDITIONS</a>
+            <a href="about.html">ASSESSMENT</a>            
+            <a href="Database.html">DATABASE</a>
+    </nav>
+    <div class="header-bar">
+        <div class="header-left"><h1>PORTUGAL</h1></div>
+        <div class="header-right">
+            <div class="stat-item"><div class="stat-value" id="totalCount">0</div><div class="stat-label">Registrant</div></div>
+            <div class="stat-item"><div class="stat-value" id="showCount">0</div><div class="stat-label">Data volume</div></div>
+        </div>
+    </div>
+    <div class="search-bar">
+    <input
+        id="searchInput"
+        type="text"
+        placeholder="Search..."
+    >
+    <button id="searchBtn">Search</button>
+</div>
+    <div class="view-switch">
+        <button class="view-btn" onclick="location.href='databasemap.html'">Map</button>
+        <button class="view-btn" onclick="location.href='Database grid.html'">Grid</button>
+        <button class="view-btn active">List</button>
+    </div>
+    <div class="filter-bar">
+
+    <div class="filter-row">
+
+        <span class="filter-title">Category:</span>
+
+        <span class="filter-tag category-tag active" data-value="">All</span>
+
+        <span class="filter-tag category-tag" data-value="Agriculture">Agriculture</span>
+
+        <span class="filter-tag category-tag" data-value="Land">Land</span>
+
+        <span class="filter-tag category-tag" data-value="Water">Water</span>
+
+        <span class="filter-tag category-tag" data-value="Pollution">Pollution</span>
+
+    </div>
+
+    <div class="filter-row">
+
+        <span class="filter-title">Keyword:</span>
+
+        <span class="filter-tag keyword-tag active" data-value="">All</span>
+
+        <span class="filter-tag keyword-tag" data-value="Soil">Soil</span>
+
+        <span class="filter-tag keyword-tag" data-value="Flood">Flood</span>
+
+        <span class="filter-tag keyword-tag" data-value="Drought">Drought</span>
+
+        <span class="filter-tag keyword-tag" data-value="Rice">Rice</span>
+
+        <span class="filter-tag keyword-tag" data-value="Pesticide">Pesticide</span>
+
+        <span class="filter-tag keyword-tag" data-value="Avocado">Avocado</span>
+
+    </div>
+
+</div>
+    <div class="list-container" id="listWrap"></div>
+    <div class="pagination" id="pageBox">
+        <button class="page-btn">&lt;</button>
+        <button class="page-btn active">1</button>
+        <button class="page-btn">2</button>
+        <span>……</span>
+        <button class="page-btn">8</button>
+        <button class="page-btn">9</button>
+        <button class="page-btn">&gt;</button>
+    </div>
+    <footer>WELCOME TO JOIN US!</footer>
+    <script>
+        const listWrap=document.getElementById('listWrap');
+        const pageBox=document.getElementById('pageBox');
+        const totalCount=document.getElementById('totalCount');
+        const showCount=document.getElementById('showCount');
+        const MAX_ROWS=12;
+        let currentCategory = "";
+let currentKeyword = "";
+let searchText = "";
+
+        // 解析日期
+        function parseDate(str) {
+            if (!str) return 0;
+            const [d, m, y] = str.split('/').map(Number);
+            return new Date(y, m - 1, d).getTime();
+        }
+
+        const getData=()=>{
+            try{
+                const raw=localStorage.getItem('dataList')||'[]';
+                return JSON.parse(raw);
+            }catch(e){
+                console.error('读取失败',e);
+                return [];
+            }
+        };
+
+        function goToDetail(index){
+            // 记录来源页面，返回用
+            localStorage.setItem('fromPage','database list.html');
+            localStorage.setItem('currentDetailIndex',index);
+            location.href='detail.html';
+        }
+
+        function renderList(currentPage=1,filterRegion=''){
+            let list=getData();
+            if(currentCategory){
+
+    list=list.filter(item=>item.category===currentCategory);
+
+}
+
+if(currentKeyword){
+
+    list=list.filter(item=>item.keyword===currentKeyword);
+}
+if(searchText){
+
+    const text = searchText.toLowerCase();
+
+    list = list.filter(item=>{
+
+        return (
+
+            (item.title || "").toLowerCase().includes(text) ||
+
+            (item.uploader || "").toLowerCase().includes(text) ||
+
+            (item.category || "").toLowerCase().includes(text) ||
+
+            (item.keyword || "").toLowerCase().includes(text) ||
+
+            (item.weather || "").toLowerCase().includes(text) ||
+
+            (item.location || "").toLowerCase().includes(text) ||
+
+            (item.brief || "").toLowerCase().includes(text) ||
+
+            (item.intro || "").toLowerCase().includes(text)
+
+        );
+
+    });
+
+}
+            if(filterRegion){
+                list=list.filter(item=>
+                    (item.location||'').toLowerCase().includes(filterRegion.toLowerCase())
+                );
+            }
+            // 排序规则：Emergency优先 → 时间差从小到大
+            list.sort((a, b) => {
+                const aIsEmergency = a.eventSituation === 'Emergency';
+                const bIsEmergency = b.eventSituation === 'Emergency';
+                if (aIsEmergency && !bIsEmergency) return -1;
+                if (!aIsEmergency && bIsEmergency) return 1;
+                const getGap = (item) => {
+                    if (!item.deadline) return 9999999999999;
+                    return parseDate(item.deadline) - parseDate(item.date);
+                };
+                return getGap(a) - getGap(b);
+            });
+
+            totalCount.textContent=getData().length;
+            showCount.textContent=list.length;
+            listWrap.innerHTML='';
+            if(!list.length){
+                listWrap.innerHTML='<div class="empty-tip">暂无用户上传数据</div>';
+                pageBox.classList.remove('show');
+                return;
+            }
+            const totalPages=Math.ceil(list.length/MAX_ROWS);
+            const start=(currentPage-1)*MAX_ROWS;
+            const end=start+MAX_ROWS;
+            const pageList=list.slice(start,end);
+
+            pageList.forEach((item,idx)=>{
+                const div=document.createElement('div');
+                div.className='list-item';
+                // 动态边框颜色
+                const situation = item.eventSituation || 'only recording';
+                let borderColor = '#7a9473';
+                if (situation === 'Emergency') borderColor = 'red';
+                else if (situation === 'continuous') borderColor = 'orange';
+                else borderColor = 'yellow';
+                div.style.borderColor = borderColor;
+
+                const imgSrc=(item.files&&item.files.length>0)?item.files[0]:'';
+                const originalIndex=start+idx;
+                div.innerHTML=`
+                    <img class="list-img" src="${imgSrc}" alt="img">
+                    <div>
+                        <h4>${item.title||'未命名'}</h4>
+                        <p>Uploader: ${item.uploader||'—'}</p>
+                        <p>Category: ${item.category||'—'}</p>
+                        <p>Keyword: ${item.keyword||'—'}</p>
+                        <p>Event situation: ${situation}</p>
+                        ${item.deadline ? `<p>Deadline: ${item.deadline}</p>` : ''}
+                        <p>Date: ${item.date||'—'}</p>
+                        <p>Weather: ${item.weather||'—'}</p>
+                        <p>Location: ${item.location||'—'}</p>
+                        <p>Brief Introduction: ${item.brief||'—'}</p>
+                    </div>
+                    <button class="enter-btn" onclick="goToDetail(${originalIndex})">enter</button>
+                `;
+                listWrap.appendChild(div);
+            });
+
+            pageBox.classList.toggle('show',totalPages>1);
+            updatePagination(totalPages,currentPage,filterRegion);
+        }
+
+        function updatePagination(totalPages,currentPage,filterRegion){
+            pageBox.innerHTML='';
+            const prev=document.createElement('button');
+            prev.className='page-btn';
+            prev.innerText='<';
+            prev.disabled=currentPage===1;
+            prev.onclick=()=>renderList(currentPage-1,filterRegion);
+            pageBox.appendChild(prev);
+            for(let i=1;i<=totalPages;i++){
+                const btn=document.createElement('button');
+                btn.className=`page-btn ${i===currentPage?'active':''}`;
+                btn.innerText=i;
+                btn.onclick=()=>renderList(i,filterRegion);
+                pageBox.appendChild(btn);
+            }
+            const next=document.createElement('button');
+            next.className='page-btn';
+            next.innerText='>';
+            next.disabled=currentPage===totalPages;
+            next.onclick=()=>renderList(currentPage+1,filterRegion);
+            pageBox.appendChild(next);
+        }
+
+        
+        document.querySelectorAll(".category-tag").forEach(tag=>{
+
+    tag.onclick=function(){
+
+        document.querySelectorAll(".category-tag").forEach(t=>t.classList.remove("active"));
+
+        this.classList.add("active");
+
+        currentCategory=this.dataset.value;
+
+        renderList();
+
+    };
+
+});
+
+document.querySelectorAll(".keyword-tag").forEach(tag=>{
+
+    tag.onclick=function(){
+
+        document.querySelectorAll(".keyword-tag").forEach(t=>t.classList.remove("active"));
+
+        this.classList.add("active");
+
+        currentKeyword=this.dataset.value;
+
+        renderList();
+
+    };
+
+});
+document.getElementById("searchBtn").onclick=function(){
+
+    searchText=document
+        .getElementById("searchInput")
+        .value
+        .trim();
+
+    renderList();
+
+};
+renderList();
+    </script>
+</body>
+</html>

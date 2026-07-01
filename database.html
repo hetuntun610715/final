@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shared Database</title>
+    <style>
+        /* 全局统一 Arial 全站字体 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* 背景灰暗低饱和 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-image: url("picture/29.png");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            z-index: -1;
+            opacity: 0.5;
+            filter: grayscale(70%) brightness(60%) contrast(90%);
+        }
+
+        body {
+            min-height: 100vh;
+        }
+
+        /* ========== 全站统一导航栏样式 ========== */
+        nav {
+            background-image: url('picture/_MG_3058.JPG');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            padding: 1.5rem 2rem;
+            display: flex;
+            gap: 2.5rem;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        nav::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.18);
+            z-index: 1;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 1rem;
+            text-transform: uppercase;
+            position: relative;
+            z-index: 2;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+
+        /* 圆形头像按钮样式 */
+        .avatar-nav-btn {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            overflow: hidden;
+            cursor: pointer;
+            position: relative;
+            z-index: 2;
+            flex-shrink: 0;
+            transition: transform 0.2s ease;
+            display: none; /* 默认隐藏，登录后显示 */
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #2c3e50;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .avatar-nav-btn:hover {
+            transform: scale(1.1);
+        }
+        .avatar-nav-btn img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        /* 内容去除白底 */
+        .container {
+            max-width: 1200px;
+            margin: 3rem auto;
+            padding: 2rem;
+            text-align: center;
+            background: transparent !important;
+        }
+        h1 {
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+            letter-spacing: 0.1em;
+            color: #000;
+            text-transform: uppercase;
+        }
+        .intro-text {
+            max-width: 1000px;
+            margin: 0 auto 3rem auto;
+            line-height: 1.6;
+            font-size: 1.1rem;
+            color: #222;
+            text-align: justify;
+        }
+        .button-group {
+            display: flex;
+            justify-content: center;
+            gap: 4rem;
+            margin-bottom: 4rem;
+        }
+        .btn {
+            padding: 1rem 4rem;
+            border: 2px solid #6b9071;
+            border-radius: 15px;
+            background-color: #fff;
+            color: #000;
+            font-size: 1.5rem;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+        }
+        .btn:hover {
+            background-color: #6b9071;
+            color: #fff;
+            border-color: #6b9071;
+        }
+
+        .scrolling-container {
+            overflow: hidden;
+            width: 100%;
+            padding: 15px 0;
+            background: transparent !important;
+        }
+        .scrolling-wrapper {
+            display: flex;
+            animation: scroll-left 15s linear infinite;
+        }
+        /* 滚动图片取消灰度变暗，原图本色 */
+        .scrolling-wrapper img {
+            width: 450px;
+            height: 280px;
+            object-fit: cover;
+            object-position: center;
+            margin-right: 20px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            filter: none;
+        }
+        @keyframes scroll-left {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* 页脚同步全站绿色 #6b9071 */
+        footer {
+            background: #6b9071;
+            color: white;
+            text-align: center;
+            padding: 1rem 0;
+            font-size: 1.3rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a href="index.html">HOME</a>
+    <a href="condition.html">CONDITIONS</a>
+    <a href="about.html">ASSESSMENT</a>    
+    <a href="Database.html">DATABASE</a>
+    <a id="loginEntry" href="login.html">LOGIN</a>
+    <a id="logoutEntry" href="javascript:;" style="display:none;">LOGOUT</a>
+    <!-- 导航栏圆形头像按钮 -->
+    <div class="avatar-nav-btn" id="navAvatarBtn">
+        <span id="avatarDefaultText">USER</span>
+        <img id="avatarImg" style="display:none;" alt="user avatar">
+    </div>
+</nav>
+
+<script>
+    // 第一段：登录状态（独立变量）
+    const LOGIN_STATE_KEY = 'loginState';
+    const CURRENT_USER_KEY = 'currentLoginUser';
+    const loginEntry = document.getElementById('loginEntry');
+    const logoutEntry = document.getElementById('logoutEntry');
+    const navAvatarBtn = document.getElementById('navAvatarBtn');
+    const avatarImg = document.getElementById('avatarImg');
+    const avatarDefaultText = document.getElementById('avatarDefaultText');
+
+    function checkLoginState() {
+        const loginState = JSON.parse(localStorage.getItem(LOGIN_STATE_KEY) || '{"isLogin":false}');
+        if (loginState.isLogin) {
+            loginEntry.style.display = 'none';
+            logoutEntry.style.display = 'inline';
+            navAvatarBtn.style.display = 'flex';
+            // 读取当前登录用户头像
+            const currentUser = JSON.parse(localStorage.getItem(CURRENT_USER_KEY) || 'null');
+            if (currentUser && currentUser.avatarUrl) {
+                avatarImg.src = currentUser.avatarUrl;
+                avatarImg.style.display = 'block';
+                avatarDefaultText.style.display = 'none';
+            } else {
+                avatarImg.style.display = 'none';
+                avatarDefaultText.style.display = 'block';
+            }
+        } else {
+            loginEntry.style.display = 'inline';
+            logoutEntry.style.display = 'none';
+            navAvatarBtn.style.display = 'none';
+        }
+    }
+
+    // 点击头像跳转个人主页
+    navAvatarBtn.addEventListener('click', () => {
+        window.location.href = 'homepage.html';
+    });
+
+    logoutEntry.addEventListener('click', () => {
+        if (confirm('Are you sure to logout?')) {
+            localStorage.removeItem(LOGIN_STATE_KEY);
+            localStorage.removeItem(CURRENT_USER_KEY);
+            alert('Logout successful!');
+            window.location.reload();
+        }
+    });
+
+    checkLoginState();
+</script>
+
+<div class="container">
+    <h1>COLLABORATIVE DATABASE</h1>
+    <p class="intro-text">
+        This is a collaborative and shared environmental database created for local residents, farmers, environmental activist organizations who live in Portugal. You can click the "Upload" button to upload data related to phenomena such as changes that residents can directly perceive due to the depletion of aquifers, data on the pollution of land and groundwater resources caused by the use of fertilizers and pesticides in crops, and the impact of ground subsidence. You can also click the "Search" button to view the data uploaded by others, communicate with them, and help you understand official environmental impact assessment documents and create your own environmental impact assessment documents.
+    </p>
+    <div class="button-group">
+        <a href="javascript:;" class="btn" id="uploadBtn">UPLOAD</a>
+        <a href="javascript:;" class="btn" id="searchBtn">SEARCH</a>
+    </div>
+</div>
+
+<div class="scrolling-container">
+    <div class="scrolling-wrapper">
+        <img src="picture/_MG_2977.JPG" alt="Nature scene">
+        <img src="picture/_MG_3058.JPG" alt="Hand with soil">
+        <img src="picture/_MG_3111.JPG" alt="Plants on sand">
+        <img src="picture/_MG_2977.JPG" alt="Nature scene">
+        <img src="picture/_MG_3058.JPG" alt="Hand with soil">
+        <img src="picture/_MG_3111.JPG" alt="Plants on sand">
+    </div>
+</div>
+
+<footer>WELCOME TO JOIN US!</footer>
+
+<script>
+    // 第二段：按钮权限（使用不同变量名，完全独立）
+    const uploadBtn = document.getElementById('uploadBtn');
+    const searchBtn = document.getElementById('searchBtn');
+    
+    const LOGIN_KEY_2 = 'loginState';
+
+    function getLoginInfo() {
+        return JSON.parse(localStorage.getItem(LOGIN_KEY_2) || '{"isLogin": false, "isTourist": false}');
+    }
+
+    searchBtn.addEventListener('click', () => {
+        const info = getLoginInfo();
+        if (!info.isLogin) {
+            alert('Please log in first to access the search page!');
+            return;
+        }
+        window.location.href = 'databasemap.html';
+    });
+
+    uploadBtn.addEventListener('click', () => {
+        const info = getLoginInfo();
+        if (!info.isLogin) {
+            alert('Please log in first to access the upload page!');
+            return;
+        }
+        if (info.isTourist) {
+            alert('Tourist mode: You do not have permission to upload data!');
+            return;
+        }
+        window.location.href = 'upload.html';
+    });
+</script>
+
+</body>
+</html>

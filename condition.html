@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Environmental Problems</title>
+    <style>
+        /* 全局统一 Arial，清除所有其他字体 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        body {
+            background-color: #222;
+            color: #fff;
+        }
+
+        /* 外层页面容器 + 全屏半透明背景图 */
+        .page-container {
+            width: 100%;
+            background-color: #fff;
+            color: #000;
+            /* 页面整体背景图 */
+            background-image: url("picture/42.png");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            position: relative;
+        }
+        /* 低透明度白色遮罩，弱化页面背景图防止抢文字 */
+        .page-container::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: rgba(255,255,255,0.65);
+            z-index: 0;
+        }
+        /* 让所有子内容层级高于背景遮罩 */
+        .page-container > * {
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 导航栏（带图片背景） */
+        nav {
+            background-image: url('picture/2.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            padding: 1.5rem 2rem;
+            display: flex;
+            gap: 2.5rem;
+            justify-content: center;
+            align-items: center;
+        }
+        /* 导航遮罩 */
+        nav::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.18);
+            z-index: -1;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+
+        /* 页面大标题 */
+        .page-title {
+            text-align: center;
+            padding: 1.5rem;
+            font-size: 1.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 900 !important;
+        }
+
+        /* 视频容器 */
+        .video-container {
+            width: 100%;
+            padding: 2rem 0;
+            display: flex;
+            justify-content: center;
+        }
+        .video-container video {
+            width: 90%;
+            max-width: 1300px;
+            height: auto;
+            display: block;
+            object-fit: contain;
+        }
+
+        /* 介绍文字区域 */
+        .intro-section {
+            padding: 2rem;
+            text-align: center;
+        }
+        .intro-section h3 {
+            margin-bottom: 1rem;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+        }
+        .intro-section p {
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            text-align: justify;
+            text-justify: inter-word;
+        }
+        .divider {
+            width: 90%;
+            margin: 2rem auto;
+            border-bottom: 2px dashed #448844;
+        }
+
+        /* ========== 卡片样式完全同步 index 首页 ========== */
+        .cards-container {
+            display: flex;
+            gap: 24px;
+            width: 100%;
+            padding: 0 8% 3rem;
+        }
+        .card {
+            flex: 1;
+            position: relative;
+            border-radius: 10px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid #85a68a;
+            transition: transform 0.35s ease;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+        }
+        .card img {
+            width: 100%;
+            height: auto;
+            display: block;
+            transition: transform 0.35s ease;
+        }
+        .card:hover img {
+            transform: scale(1.06);
+        }
+
+        /* 底部常驻标题，和首页卡片标题样式一致 */
+        .card-label {
+            position: absolute;
+            bottom: 15px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: 900;
+            z-index: 2;
+            text-shadow: 
+                0 0 4px rgba(0,0,0,0.9),
+                0 0 8px rgba(0,0,0,0.9),
+                1px 1px 3px rgba(0,0,0,1),
+                -1px -1px 3px rgba(0,0,0,1);
+        }
+
+        /* 悬浮黑色半透明遮罩层 */
+        .card-hover-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,0.65);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.35s ease;
+            color: white;
+            padding: 20px;
+            z-index: 3;
+        }
+        .card-hover-desc {
+            font-size: 1rem;
+            line-height: 1.5;
+            text-align: justify;
+            text-justify: inter-word;
+            text-align-last: left;
+        }
+        .card:hover .card-hover-overlay {
+            opacity: 1;
+        }
+
+        /* 底部栏 */
+        .footer-bar {
+            background-color: #557a55;
+            color: #fff;
+            text-align: center;
+            padding: 1rem;
+            text-transform: uppercase;
+            font-size: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <nav>
+            <a href="index.html">HOME</a>
+            <a href="condition.html">CONDITIONS</a>
+            <a href="about.html">ASSESSMENT</a>            
+            <a href="Database.html">DATABASE</a>
+        </nav>
+
+        <div class="page-title">ENVIRONMENTAL CONDITION</div>
+        <div class="intro-section">
+            <h3>INTRODUCTION</h3>
+            <p>This section analyzes the main environmental issues and their impacts currently affecting the Alentejo region, including hydrological imbalance, water pollution of aquifers caused by agriculture, and land subsidence. I conducted communication and interviews with members João Paulo Girbal and Maria Antonia from the local Portuguese environmental organization Alcácer p'lo Ambiente in Fieldtrip. Then, I analyzed the causes and impacts of the events by creating films, building model animations and drawing maps.
+Although the relevant environmental assessment institutions in Portugal have the necessary knowledge and data, they have divided these data, resulting in fragmented information. I will analyze these three issues within the same framework to help understand the complexity of the current environment.</p>
+        </div>
+
+        <div class="video-container">
+            <video controls poster="picture/_MG_2977.JPG">
+                <source src="film/Film.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+
+        <div class="intro-section">
+            <h3>Beneath THE SURFACE : FRAGMENTED AQUIFER</h3>
+            <p>This project is located in the southern part of Portugal, where there is a severe water resource and ecological crisis.
+Through my research, I found that the problem is not merely drought. It is a systemic issue caused by the long-term extraction of groundwater for large-scale agricultural activities.
+As the water in the aquifer gradually disappears, the region will experience subsidence of the ground, deterioration of the ecology, and an increase in pollution concentration.
+At the same time, due to the destruction of the soil system, heavy rainfall is unable to effectively replenish groundwater, instead causing floods and water loss. Agricultural fertilizers and pesticides also enter the groundwater system, and over time, this will cause cumulative pollution.
+Based on this, I made this film, connecting the above problems together. The film includes interviews with members of the Portuguese environmental organization "Alcácer p'lo Ambiente", João Paulo Girbal and Maria Antonia. At the same time, I drew maps and created model animations to visually present these problems.</p>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="cards-container">
+            <div class="card" onclick="location.href='Contradictory reality.html'">
+                <img src="picture/28.png" alt="Contrary to Reality">
+                <div class="card-label">Contradictory reality</div>
+                <!-- 悬浮黑色遮罩+原有描述文字 -->
+                <div class="card-hover-overlay">
+                    <div class="card-hover-desc">
+                        By using the method of map drawing, the reasons and connections behind the simultaneous occurrence of floods and water shortage in Portugal were analyzed.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" onclick="location.href='Land subsidence.html'">
+                <img src="picture/22.png" alt="Land Subsidence">
+                <div class="card-label">LAND SUBSIDENCE</div>
+                <div class="card-hover-overlay">
+                    <div class="card-hover-desc">
+                        By using maps and model animations, the distribution area and process of land subsidence are visualized, and the causes and consequences of its occurrence are analyzed.
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" onclick="location.href='pollution.html'">
+                <img src="picture/27.png" alt="Pollution">
+                <div class="card-label">POLLUTION</div>
+                <div class="card-hover-overlay">
+                    <div class="card-hover-desc">
+                        Visualize the relationship between nitrate pollution of the aquifer and the distribution of crops through map drawing.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer-bar">WELCOME TO JOIN US!</div>
+    </div>
+</body>
+</html>

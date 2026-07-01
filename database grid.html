@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Database Grid</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+        nav{background:#2c3e50;display:flex;justify-content:center;gap:2.5rem;padding:1rem 0;position:sticky;top:0;z-index:1000;}
+        nav a{color:white;text-decoration:none;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;}
+        nav a:hover{color:#a8d5a2;}
+        .header-bar{background:#7a9473;color:white;display:flex;justify-content:space-between;align-items:center;padding:1rem 1.5rem;}
+        .header-left h1{font-size:1.5rem;font-weight:600;}
+        .header-right{display:flex;gap:3rem;}
+        .stat-item{text-align:right;}
+        .stat-value{font-size:1.2rem;font-weight:bold;}
+        .stat-label{font-size:0.85rem;opacity:0.9;}
+        .view-bar{background:white;padding:0.75rem 1rem;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;}
+        .view-buttons{display:flex;gap:0.25rem;}
+        .view-btn{padding:0.3rem 0.6rem;border:1px solid #aaa;background:#eee;cursor:pointer;border-radius:3px;font-size:0.9rem;}
+        .view-btn.active{background:white;border-color:#333;}
+        .search-box{display:flex;gap:0.5rem;}
+        .search-box input{padding:0.3rem;border:1px solid #aaa;}
+        .grid-container{padding:2rem 1rem;display:grid;grid-template-columns:repeat(3,1fr);gap:1.5rem;padding-bottom:60px;}
+        .card{border:2px solid #7a9473;padding:1rem;position:relative;display:flex;gap:1rem;background:white;}
+        .card-img{width:120px;height:120px;object-fit:cover;}
+        .card-content{font-size:0.8rem;line-height:1.5;}
+        .card-content h4{margin-bottom:4px;}
+        .grid-enter-btn{position:absolute;bottom:10px;right:10px;padding:2px 8px;border:1px solid #7a9473;background:#fff;font-size:12px;cursor:pointer;}
+        .empty-tip{grid-column:1/-1;text-align:center;padding:2rem;color:#666;}
+        footer{background:#7a9473;color:white;text-align:center;padding:0.75rem;position:fixed;bottom:0;width:100%;}
+    .filter-bar{
+
+    padding:15px 25px;
+
+    border-bottom:1px solid #ddd;
+
+}
+
+.filter-row{
+
+    display:flex;
+
+    align-items:center;
+
+    flex-wrap:wrap;
+
+    gap:12px;
+
+    margin-bottom:12px;
+
+}
+
+.filter-title{
+
+    font-weight:bold;
+
+    width:90px;
+
+}
+
+.filter-tag{
+
+    padding:5px 10px;
+
+    cursor:pointer;
+
+    border:1px solid transparent;
+
+    border-radius:4px;
+
+}
+
+.filter-tag:hover{
+
+    border:1px solid #7a9473;
+
+}
+
+.filter-tag.active{
+
+    border:1px solid #7a9473;
+
+    background:#eef4ec;
+
+}
+    </style>
+</head>
+<body>
+<nav>
+    <a href="index.html">HOME</a>
+    <a href="condition.html">CONDITIONS</a>
+    <a href="about.html">ASSESSMENT</a>    
+    <a href="Database.html">DATABASE</a>
+</nav>
+
+<div class="header-bar">
+    <div class="header-left"><h1>PORTUGAL</h1></div>
+    <div class="header-right">
+        <div class="stat-item"><div class="stat-value" id="regCount">0</div><div>Registrant</div></div>
+        <div class="stat-item"><div class="stat-value" id="dataCount">0</div><div>Data volume</div></div>
+    </div>
+</div>
+
+<div class="view-bar">
+    <div class="view-buttons">
+        <button class="view-btn" onclick="location.href='databasemap.html'">Map</button>
+        <button class="view-btn active">Grid</button>
+        <button class="view-btn" onclick="location.href='database list.html'">List</button>
+    </div>
+    <div class="search-box">
+    <input
+        id="searchInput"
+        type="text"
+        placeholder="Search..."
+    >
+    <button id="searchBtn">Search</button>
+</div>
+</div>
+
+<div class="filter-bar">
+
+    <div class="filter-row">
+
+        <span class="filter-title">Category:</span>
+
+        <span class="filter-tag category-tag" data-value="">All</span>
+
+        <span class="filter-tag category-tag" data-value="Agriculture">Agriculture</span>
+
+        <span class="filter-tag category-tag" data-value="Land">Land</span>
+
+        <span class="filter-tag category-tag" data-value="Water">Water</span>
+
+        <span class="filter-tag category-tag" data-value="Pollution">Pollution</span>
+
+    </div>
+
+    <div class="filter-row">
+
+        <span class="filter-title">Keywords:</span>
+
+        <span class="filter-tag keyword-tag" data-value="Soil">Soil</span>
+
+        <span class="filter-tag keyword-tag" data-value="Flood">Flood</span>
+
+        <span class="filter-tag keyword-tag" data-value="Drought">Drought</span>
+
+        <span class="filter-tag keyword-tag" data-value="Rice">Rice</span>
+
+        <span class="filter-tag keyword-tag" data-value="Pesticide">Pesticide</span>
+
+        <span class="filter-tag keyword-tag" data-value="Avocado">Avocado</span>
+
+    </div>
+
+</div>
+
+<div class="grid-container" id="gridContainer"></div>
+
+<footer>WELCOME TO JOIN US!</footer>
+
+<script>
+    const grid = document.getElementById('gridContainer');
+    const regCount = document.getElementById('regCount');
+    const dataCount = document.getElementById('dataCount');
+    let currentCategory = "";
+    let currentKeyword = "";
+    let searchText = "";
+
+    // 解析日期 DD/MM/YYYY 为时间戳
+    function parseDate(str) {
+        if (!str) return 0;
+        const [d, m, y] = str.split('/').map(Number);
+        return new Date(y, m - 1, d).getTime();
+    }
+
+    function getData() {
+        try {
+            return JSON.parse(localStorage.getItem('dataList') || '[]');
+        } catch (e) {
+            return [];
+        }
+    }
+
+    function goToDetail(index) {
+
+    localStorage.setItem(
+        'fromPage',
+        'Database grid.html'
+    );
+
+    localStorage.setItem(
+        'currentDetailIndex',
+        index
+    );
+
+    location.href = 'detail.html';
+
+}
+
+    function render() {
+        let list = getData();
+        if(currentCategory){
+
+    list = list.filter(item=>item.category===currentCategory);
+
+}
+
+if(currentKeyword){
+
+    list = list.filter(item=>item.keyword===currentKeyword);
+}
+if(searchText){
+
+    const text = searchText.toLowerCase();
+
+    list = list.filter(item=>{
+
+        return (
+
+            (item.title || "").toLowerCase().includes(text) ||
+
+            (item.uploader || "").toLowerCase().includes(text) ||
+
+            (item.category || "").toLowerCase().includes(text) ||
+
+            (item.keyword || "").toLowerCase().includes(text) ||
+
+            (item.weather || "").toLowerCase().includes(text) ||
+
+            (item.location || "").toLowerCase().includes(text) ||
+
+            (item.brief || "").toLowerCase().includes(text) ||
+
+            (item.intro || "").toLowerCase().includes(text)
+
+        );
+
+    });
+
+}
+        grid.innerHTML = '';
+
+        // ====================== 核心排序：Emergency 优先 + 时间差从小到大 ======================
+        list.sort((a, b) => {
+            // 1. Emergency 永远排最前面
+            const aIsEmergency = a.eventSituation === 'Emergency';
+            const bIsEmergency = b.eventSituation === 'Emergency';
+            if (aIsEmergency && !bIsEmergency) return -1;
+            if (!aIsEmergency && bIsEmergency) return 1;
+
+            // 2. 计算截止时间 - 上传时间 的间隔，越小越靠前
+            const getGap = (item) => {
+                if (!item.deadline) return 9999999999999;
+                const deadline = parseDate(item.deadline);
+                const upload = parseDate(item.date);
+                return deadline - upload;
+            };
+            return getGap(a) - getGap(b);
+        });
+        // ====================================================================================
+
+        // 更新统计
+        dataCount.innerText = list.length;
+        const users = [...new Set(list.map(i => i.uploader).filter(Boolean))];
+        regCount.innerText = users.length;
+
+        if (list.length === 0) {
+            grid.innerHTML = '<div class="empty-tip">No data</div>';
+            return;
+        }
+
+        list.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = 'card';
+
+            // 动态边框颜色
+            const situation = item.eventSituation || 'only recording';
+            let borderColor;
+            if (situation === 'Emergency') {
+                borderColor = 'red';
+            } else if (situation === 'continuous') {
+                borderColor = 'orange';
+            } else {
+                borderColor = 'yellow';
+            }
+            card.style.borderColor = borderColor;
+
+            const img = item.files?.[0] || '';
+
+            card.innerHTML = `
+                <img src="${img}" class="card-img">
+                <div class="card-content">
+                    <h4>${item.title || ''}</h4>
+                    <p>Uploader: ${item.uploader || ''}</p>
+                    <p>Category: ${item.category || ''}</p>
+                    <p>Keyword: ${item.keyword || ''}</p>
+                    <p>Event situation: ${situation}</p>
+                    ${item.deadline ? `<p>Deadline: ${item.deadline}</p>` : ''}
+                    <p>Date: ${item.date || ''}</p>
+                    <p>Weather: ${item.weather || ''}</p>
+                </div>
+                <button class="grid-enter-btn" onclick="goToDetail(${index})">enter</button>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    // 页面加载渲染
+    document.querySelectorAll(".category-tag").forEach(tag=>{
+
+    tag.onclick=function(){
+
+        document.querySelectorAll(".category-tag").forEach(t=>t.classList.remove("active"));
+
+        this.classList.add("active");
+
+        currentCategory=this.dataset.value;
+
+        render();
+
+    }
+
+});
+document.querySelectorAll(".keyword-tag").forEach(tag=>{
+
+    tag.onclick=function(){
+
+        // 如果点击的是已经选中的，再点一次取消
+        if(this.classList.contains("active")){
+
+            this.classList.remove("active");
+
+            currentKeyword="";
+
+            render();
+
+            return;
+
+        }
+
+        // 清除其它关键词
+        document.querySelectorAll(".keyword-tag").forEach(t=>{
+
+            t.classList.remove("active");
+
+        });
+
+        // 当前关键词高亮
+        this.classList.add("active");
+
+        currentKeyword=this.dataset.value;
+
+        render();
+
+    }
+
+});
+document.getElementById("searchBtn").onclick = function(){
+
+    searchText = document
+        .getElementById("searchInput")
+        .value
+        .trim();
+
+    render();
+
+};
+    document.querySelector('.category-tag').classList.add("active");
+
+render();
+</script>
+
+</body>
+</html>

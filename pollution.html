@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pollution Page</title>
+    <style>
+        /* 全局统一 Arial 字体 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* 整页低饱和半透明背景图，全站统一 */
+        body {
+            background-image: url("picture/42.png");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.75);
+            filter: saturate(40%);
+            z-index: -1;
+        }
+
+        /* ========== 导航栏 全站统一样式 ========== */
+        nav {
+            background-image: url('picture/27.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            padding: 1.5rem 2rem;
+            display: flex;
+            gap: 2.5rem;
+            justify-content: center;
+            align-items: center;
+        }
+        nav::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.18);
+            z-index: -1;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+
+        /* 主体容器 居中约束最大宽度 */
+        .container {
+            max-width: 1200px;
+            width: 80%;
+            margin: 0 auto;
+            padding: 30px 0;
+        }
+        h1 {
+            text-align: center;
+            font-size: 38px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+        h3 {
+            font-size: 20px;
+            margin:18px 0 8px;
+            text-transform: uppercase;
+        }
+
+        /* 对比地图容器 80%宽度居中，和全站图片宽度统一 */
+        .map-wrap {
+            width: 100%;
+            margin: 2rem auto 0.3rem;
+            overflow: hidden;
+            border: 1px solid #eee;
+        }
+        /* 对比容器：两张图完全重叠固定不动 */
+        .compare-box {
+            position: relative;
+            width: 100%;
+        }
+        .map-item {
+            width: 100%;
+            display: block;
+        }
+        /* 底层：第一张图固定 */
+        .img-base {
+            position: relative;
+            z-index: 1;
+        }
+        /* 上层：第二张图固定原位，用clip-path做擦除动画 */
+        .img-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 2;
+            animation: wipeShow 8s infinite ease-in-out;
+        }
+
+        /* 橡皮擦动画：clip-path从0宽度慢慢扩到100%露出上层图 */
+        @keyframes wipeShow {
+            0% {
+                clip-path: inset(0 100% 0 0);
+            }
+            30% {
+                clip-path: inset(0 0 0 0);
+            }
+            70% {
+                clip-path: inset(0 0 0 0);
+            }
+            100% {
+                clip-path: inset(0 100% 0 0);
+            }
+        }
+
+        p {
+            line-height:1.7;
+            margin:12px 0;
+            font-size:16px;
+            text-align: justify;
+            text-justify: inter-word;
+            text-align-last: left;
+        }
+
+        /* 图片/视频图注 全站统一浅灰小字 同宽约束 */
+        .caption-right {
+            font-size: 12px;
+            color: #666;
+            width: 80%;
+            max-width: 1200px;
+            margin: 0 auto 2rem;
+            text-align: right;
+        }
+
+        /* 通用图片容器 统一带ZOOM按钮 */
+        .img-wrap {
+            width: 100%;
+            margin: 2rem auto 0.3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .img-wrap img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .zoom-btn {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            background: rgba(0,0,0,0.65);
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            font-size: 12px;
+            text-transform: uppercase;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            border-radius: 3px;
+        }
+        .img-wrap:hover .zoom-btn {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 全屏弹窗样式 滚轮缩放 */
+        .fullscreen-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            overflow: hidden;
+        }
+        .fullscreen-modal.active {
+            display: flex;
+        }
+        .modal-img {
+            max-width: 92vw;
+            max-height: 92vh;
+            object-fit: contain;
+            transition: transform 0.12s ease-out;
+            transform-origin: center center;
+        }
+        .close-modal-btn {
+            position: fixed;
+            right: 30px;
+            bottom: 30px;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: 1px solid #fff;
+            padding: 8px 16px;
+            font-size: 13px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+            z-index: 10000;
+        }
+
+        /* 视频容器：大幅抬高z-index，隔绝页面半透明遮罩干扰 */
+        .video-box {
+            width: 100%;
+            aspect-ratio: 16/9;
+            margin: 0 auto 0.3rem;
+            border: 1px solid #aaa;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+        }
+        .video-box video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display:block;
+            position: relative;
+            z-index: 11;
+        }
+
+        /* 返回按钮 全站统一绿色样式 */
+        .back-btn-wrap {
+            text-align: center;
+            margin: 40px 0 20px;
+        }
+        .back-button {
+            display: inline-block;
+            padding: 12px 30px;
+            background-color: #6b9071;
+            color: #fff;
+            text-decoration: none;
+            text-transform: uppercase;
+            font-size: 1rem;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .back-button:hover {
+            background-color: #54785a;
+        }
+
+        /* 底部横幅 */
+        .footer-bar {
+            width:100%;
+            background:#6b9071;
+            color:#fff;
+            text-align:center;
+            padding:10px;
+            margin-top:30px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+<!-- 顶部导航 -->
+<nav>
+    <a href="index.html">HOME</a>
+    <a href="condition.html">CONDITIONS</a>
+    <a href="about.html">ASSESSMENT</a>            
+    <a href="Database.html">DATABASE</a>
+</nav>
+
+<div class="container">
+    <h1>POLLUTION</h1>
+    <p>Groundwater pollution is one of the long-standing environmental problems in the Alentejo region. This page maps the distribution of Portuguese crops and the area distribution of nitrate pollution using a map, and analyzes them to link agricultural gains with pollution risks, thereby helping to understand the potential impact of agricultural production on water quality.</p>
+
+    <h3>1.POLLUTION FROM RICE</h3>
+    <h3>(1)NITRATE POLLUTION</h3>
+    <p>The two pictures within the following map (Figure 1) respectively depict the distribution locations of crops in Portugal and the distribution locations of nitrate pollution. The purple area below represents the location of the avocado (orange) plantations under the aquaterra brand that I have investigated. By comparing the two maps, it can be observed that the areas affected by nitrate pollution overlap with the areas where rice is cultivated.</p>
+
+    <div class="map-wrap img-wrap">
+        <div class="compare-box">
+            <!-- 底层固定第一张图 -->
+            <img class="map-item img-base" src="picture/26.png" alt="Crop Distribution Map 1">
+            <!-- 上层第二张图位置不动，靠裁切从左往右擦开 -->
+            <img class="map-item img-over" src="picture/27.png" alt="Groundwater Nitrate Pollution Map">
+        </div>
+        <button class="zoom-btn" data-src="picture/26.png">ZOOM</button>
+    </div>
+    <!-- 对比图下方标注 -->
+    <p class="caption-right">Figure 1. Contrast of rice planting area and nitrate pollution distribution</p>
+
+    <h3>①THE CAUSES OF NITRATE POLLUTION</h3>
+    <p>
+Rice is a highly nutrient-demanding crop. Therefore, to ensure high yields, farmers will apply large amounts of nitrogen-containing fertilizers, such as ammonium nitrate, urea (Urea), NPK compound fertilizers, etc. However, during the growth of rice, not all nitrogen elements can be absorbed by the plants. So, only a portion can be absorbed by the rice, while the rest remain in the soil and are washed away by rainwater and infiltrate into the ground through irrigation water, eventually converting into nitrate. Moreover, nitrate is very soluble in water. Nitrate will directly migrate with groundwater. Therefore, long-term irrigation will continuously send nitrogen elements into the aquifer.
+    </p>
+
+    <h3>②IMPACT</h3>
+    <p>
+In the rice-growing areas of Portugal, a large amount of nitrogen fertilizer that is not absorbed by the rice will seep into the ground along with rainfall and irrigation, and eventually enter the aquifer. This is particularly important for agricultural regions like Alentejo, as many rural communities and farms rely on groundwater for their water supply.
+And as mentioned in the contradictory reality section, the water table levels in the Alentejo region are continuously declining. This has led to an increase in the concentration of nitrate pollution in the aquifer. The local water resources in Portugal are facing the dual pressures of reduced water volume and deteriorated water quality, and additional purification treatment is required.
+    </p>
+
+    <h3>③CONNECTION TO THE AQUATERRA PROJECT</h3>
+
+    <!-- 图片容器，修正zoom路径 -->
+    <div class="img-wrap">
+        <img src="picture/64.png" alt="Nitrate pollution impact on aquifer">
+        <button class="zoom-btn" data-src="picture/64.png">ZOOM</button>
+    </div>
+    <p class="caption-right">Figure 2. Schematic diagram of nitrate pollution accumulation in aquifer</p>
+
+    <p>The above figure (Figure 2) depicts the distribution of the aquaterra avocado (citrus) project and nitrate pollution. From the map, it can be seen that the Aquaterra avocado plantation is located in an area that has already been affected by agricultural nitrate pollution. Although rice cultivation is currently the main source of nitrate pollution, the expansion of irrigated avocado plantations may introduce additional fertilizers to the already stressed groundwater system. In the EIA document analysis section, it is also mentioned that the EIA document believes that the pollution problems caused by pesticides and fertilizers used in avocado (citrus) plantations are extremely small and can be ignored, but when they are combined with the existing nitrate pollution and used as fertilizers, it may exacerbate the existing environmental pressure in the region.</p>
+
+    <!-- 恢复poster封面预览图，加载前有画面不黑屏；简化属性避免解码冲突 -->
+    <div class="video-box">
+        <video 
+            controls 
+            playsinline
+            poster="picture/63.png"
+        >
+            <source src="film/3.mp4" type="video/mp4">
+            <p style="color:#fff;">Your browser cannot load this local video, please re-export MP4 with H.264 video encoding.</p>
+        </video>
+    </div>
+    <p class="caption-right">Video 1. Pollution infiltration simulation</p>
+
+
+</div>
+
+    <div class="back-btn-wrap">
+        <a href="condition.html" class="back-button">BACK</a>
+    </div>
+
+<!-- 底部绿色条 -->
+<div class="footer-bar">WELCOME TO JOIN US!</div>
+
+<!-- 全屏图片弹窗DOM（和你其他页面一致，支持滚轮缩放） -->
+<div class="fullscreen-modal" id="imageModal">
+    <img class="modal-img" id="modalImage" src="" alt="Full Size">
+    <button class="close-modal-btn" id="closeModalBtn">CLOSE</button>
+</div>
+
+<script>
+    // 全屏图片滚轮缩放逻辑（和全站统一）
+    const modal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImage');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const zoomButtons = document.querySelectorAll('.zoom-btn');
+
+    let currentScale = 1;
+    const minScale = 0.5;
+    const maxScale = 4;
+    const scaleStep = 0.1;
+
+    function resetImageScale() {
+        currentScale = 1;
+        modalImg.style.transform = `scale(${currentScale})`;
+    }
+
+    // 打开全屏
+    zoomButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const imgSrc = btn.getAttribute('data-src');
+            modalImg.src = imgSrc;
+            resetImageScale();
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        })
+    })
+
+    // 滚轮缩放
+    modalImg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        if (e.deltaY < 0) currentScale += scaleStep;
+        else currentScale -= scaleStep;
+        currentScale = Math.max(minScale, Math.min(maxScale, currentScale));
+        modalImg.style.transform = `scale(${currentScale})`;
+    }, { passive: false });
+
+    // 关闭弹窗
+    closeBtn.addEventListener('click', () => {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    })
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    })
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    })
+</script>
+</body>
+</html>

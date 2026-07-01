@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Land Subsidence</title>
+    <style>
+        /* 全局统一 Arial 字体 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* 整页背景图 + 低饱和半透明白遮罩，全覆盖 */
+        body {
+            background-image: url("picture/22.png");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.75);
+            filter: saturate(40%);
+            z-index: -1;
+        }
+
+        /* ========== 导航栏 全站统一标准样式 ========== */
+        nav {
+            background-image: url('picture/22.png');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            padding: 1.5rem 2rem;
+            display: flex;
+            gap: 2.5rem;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        nav::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: rgba(0, 0, 0, 0.18);
+            z-index: -1;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+
+        /* 中间正文区域 */
+        main {
+            width: 100%;
+            padding: 30px 0;
+        }
+
+        /* 标题样式 */
+        h1 {
+            text-align: center;
+            font-size: 38px;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+        h2 {
+            text-align: center;
+            font-size: 20px;
+            text-transform: uppercase;
+            margin: 2rem 0 1rem;
+        }
+
+        /* 正文段落：统一两端对齐 */
+        p {
+            width: 80%;
+            max-width: 1200px;
+            margin: 0 auto 15px;
+            line-height: 1.6;
+            font-size: 16px;
+            text-align: justify;
+            text-justify: inter-word;
+        }
+
+        /* ========== 复用Pollution页面统一图片容器+ZOOM按钮 ========== */
+        .img-wrap {
+            width: 80%;
+            max-width: 1200px;
+            margin: 2rem auto 0.3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .img-wrap img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        .zoom-btn {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            background: rgba(0,0,0,0.65);
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            font-size: 12px;
+            text-transform: uppercase;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            border-radius: 3px;
+        }
+        .img-wrap:hover .zoom-btn {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 统一图注小字样式（和你之前网页完全一致：浅灰、小号） */
+        .caption-text {
+            font-size: 12px;
+            color: #666;
+            width: 80%;
+            max-width: 1200px;
+            margin: 0 auto 2rem;
+        }
+        .caption-right {
+            text-align: right;
+        }
+        .caption-center {
+            text-align: center;
+        }
+
+        /* 地图框 */
+        .map-box {
+            width: 80%;
+            height: 600px;
+            margin: 0 auto 0.3rem;
+            border: 1px solid #aaa;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .map-box iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        .map-caption {
+            font-size: 12px;
+            text-align: center;
+            margin-bottom: 1rem;
+            color:#666;
+        }
+
+        /* 视频框：抬高层级，避免页面遮罩遮挡画面 */
+        .video-box {
+            width: 80%;
+            aspect-ratio: 16/9;
+            margin: 0 auto 0.3rem;
+            border: 1px solid #aaa;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 10;
+        }
+        .video-box video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            position: relative;
+            z-index: 11;
+            display:block;
+        }
+
+        /* 返回按钮 */
+        .back-btn-wrap {
+            text-align: center;
+            margin: 40px 0 20px;
+        }
+        .back-button {
+            display: inline-block;
+            padding: 12px 30px;
+            background-color: #6b9071;
+            color: #fff;
+            text-decoration: none;
+            text-transform: uppercase;
+            font-size: 1rem;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .back-button:hover {
+            background-color: #54785a;
+        }
+
+        /* 底部栏 */
+        footer {
+            background: #6b9071;
+            color: #fff;
+            text-align: center;
+            padding: 12px;
+            font-size: 14px;
+            text-transform: uppercase;
+            width: 100%;
+        }
+
+        /* ========== 全屏弹窗样式 滚轮缩放（完全同步Pollution） ========== */
+        .fullscreen-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            overflow: hidden;
+        }
+        .fullscreen-modal.active {
+            display: flex;
+        }
+        .modal-img {
+            max-width: 92vw;
+            max-height: 92vh;
+            object-fit: contain;
+            transition: transform 0.12s ease-out;
+            transform-origin: center center;
+        }
+        .close-modal-btn {
+            position: fixed;
+            right: 30px;
+            bottom: 30px;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: 1px solid #fff;
+            padding: 8px 16px;
+            font-size: 13px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+            z-index: 10000;
+        }
+    </style>
+</head>
+<body>
+    <!-- 简化导航，和全站页面统一，移除多余ul嵌套 -->
+    <nav>
+        <a href="index.html">HOME</a>
+        <a href="condition.html">CONDITIONS</a>
+        <a href="about.html">ASSESSMENT</a>
+        <a href="Database.html">DATABASE</a>
+    </nav>
+
+    <main>
+        <h1>LAND SUBSIDENCE</h1>
+        <p>Land subsidence is one of the persistent environmental issues in the Alentejo region that is often overlooked. This page integrates land subsidence data and uses model animations to assist in understanding the process of land subsidence changes and analyzing its impacts, helping to comprehend the long-term effects of excessive groundwater extraction.</p>
+
+        <h2>Introduction to Relevant Professional Maps</h2>
+        <p>
+            The Earth's surface is in a state of continuous movement. Whether it is natural phenomena such as tectonic activities or volcanic eruptions, or human activities like groundwater extraction or mining, the dynamic changes on the surface will have a significant impact on infrastructure and natural ecosystems. In recent years, people's awareness of the potential risks of ground movement has been continuously increasing, so there is an urgent need for comprehensive and reliable ground movement information.
+        </p>
+
+        <div class="map-box">
+            <iframe src="https://egms.land.copernicus.eu/" title="Map" allowfullscreen></iframe>
+        </div>
+        <!-- 地图小标题图注 -->
+        <p class="caption-text caption-center">Figure 1. European Ground Motion Service Interactive Map</p>
+        <p class="map-caption">Source of this map citation: EGMS https://egms.land.copernicus.eu/</p>
+        <p class="map-caption">You can use the mouse scroll wheel to zoom in on the map to find the desired location.</p>
+
+        <h2>The causes of Land subsidence</h2>
+        <p>
+            On one hand, the fertilizers and pesticides used in single-crop plantations have an impact on the soil, changing its properties and making it difficult for rainfall to penetrate the aquifer (contradicting the actual situation); on the other hand, local residents in Portugal still over-irrigate and extract groundwater excessively, resulting in water consumption exceeding recharge, and the water level of the aquifer will continue to drop. This will reduce the pore water pressure in the soil and increase the effective stress between soil particles. Eventually, this will cause soil compaction and consolidation, leading to ground subsidence.
+        </p>
+
+        <h2>WHY IS IT THAT PEOPLE HAVE DIFFICULTY NOTICING IT?</h2>
+        <p>
+            Land subsidence is an extremely slow and continuous process. Even in the areas where subsidence was the most severe last year, the ground only sank by 5 millimeters. In the short term, such changes will not attract people's attention. Therefore, I created a model animation (Video 1) to show the slow process of land subsidence over a period of a hundred years.
+        </p>
+
+        <div class="video-box">
+            <!-- 重点：poster替换成本地图片，加载自动显示预览图，播放自动消失 -->
+            <!-- 将 picture/62.png 替换为你本地存放的视频封面文件名 -->
+            <video 
+                controls 
+                playsinline 
+                preload="metadata"
+                poster="picture/65.png"
+            >
+                <source src="film/1.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+        <!-- 视频小标题图注，右对齐和之前页面统一 -->
+        <p class="caption-text caption-right">Video 1. One-hundred-year land subsidence model animation simulation</p>
+
+        
+        <h2>Land subsidence and plantation distribution</h2>
+        <p>The figure below (Figure 2) depicts the land subsidence situation and the distribution of surrounding plantations in the avocado (citrus) plantation project area under the jurisdiction of Aquaterra Company in the Alentur region (not yet implemented). Different colored dots in the figure correspond to different levels of subsidence, ranging from 0 mm/year to 5 mm/year from blue to red. The green box represents the rice planting area, the blue box represents other farm areas, and the pink box represents the area where the avocado (citrus) project is located (not yet implemented). From the distribution points of land subsidence and the existing farm distribution, it can be seen that although land subsidence is related to excessive groundwater extraction, it does not directly affect the plantation areas that extract groundwater. Therefore, for farmers, they can use this as a reason to avoid related responsibilities. The area where the avocado (citrus) project is located can be seen from the figure that it has already experienced severe land subsidence. Once the project is implemented, the groundwater extraction required for irrigation will increase the pressure on the aquifer here, causing the land subsidence to intensify. Moreover, the land subsidence is difficult to repair, which will lead to a reduction in the space for groundwater storage in the aquifer. Even if there is future rainfall, it is difficult to restore the original water storage function, forming a vicious cycle and affecting the stability of the entire regional ecosystem.</p>
+
+        <!-- 替换为统一img-wrap容器，增加zoom按钮与data-src -->
+        <div class="img-wrap">
+            <img src="picture/22.png" alt="Map of land subsidence and plantation distribution">
+            <button class="zoom-btn" data-src="picture/22.png">ZOOM</button>
+        </div>
+        <!-- 分布图小标题图注 -->
+        <p class="caption-text caption-right">Figure 2. Map of land subsidence and plantation distribution</p>
+
+        <h2>The impact of land subsidence</h2>
+        <p>1. Destroying the land structure</p>
+        <p>After ground subsidence occurs, the soil pores underground are compressed, reducing the underground water storage space. This weakens the groundwater reserve capacity of the area, thus creating a vicious cycle.</p>
+        <p>2. Increase flood risk</p>
+        <p>When uneven ground settlement occurs, the area of the low-lying regions will expand, which leads to an increase in the duration of water accumulation after heavy rain, thereby further exacerbating the flood problem.</p>
+        <p>3. Infrastructure damage</p>
+        <p>Continuous uneven land subsidence will cause changes in the height of the ground, which may lead to road cracking, irrigation channels breaking, etc., and increase the costs of repair and maintenance.</p>
+    </main>
+
+    <div class="back-btn-wrap">
+        <a href="condition.html" class="back-button">BACK</a>
+    </div>
+
+    <footer>
+        Welcome to join us!
+    </footer>
+
+<!-- 全屏图片弹窗DOM（和pollution页面完全一致，支持滚轮缩放） -->
+<div class="fullscreen-modal" id="imageModal">
+    <img class="modal-img" id="modalImage" src="" alt="Full Size">
+    <button class="close-modal-btn" id="closeModalBtn">CLOSE</button>
+</div>
+
+<script>
+    // 全屏图片滚轮缩放逻辑（全站统一，和pollution完全相同）
+    const modal = document.getElementById('imageModal');
+    const modalImg = document.getElementById('modalImage');
+    const closeBtn = document.getElementById('closeModalBtn');
+    const zoomButtons = document.querySelectorAll('.zoom-btn');
+
+    let currentScale = 1;
+    const minScale = 0.5;
+    const maxScale = 4;
+    const scaleStep = 0.1;
+
+    function resetImageScale() {
+        currentScale = 1;
+        modalImg.style.transform = `scale(${currentScale})`;
+    }
+
+    // 打开全屏
+    zoomButtons.forEach(btn => {
+        btn.addEventListener('click', () => {
+            const imgSrc = btn.getAttribute('data-src');
+            modalImg.src = imgSrc;
+            resetImageScale();
+            modal.classList.add('active');
+            document.body.style.overflow = 'hidden';
+        })
+    })
+
+    // 滚轮缩放
+    modalImg.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        if (e.deltaY < 0) currentScale += scaleStep;
+        else currentScale -= scaleStep;
+        currentScale = Math.max(minScale, Math.min(maxScale, currentScale));
+        modalImg.style.transform = `scale(${currentScale})`;
+    }, { passive: false });
+
+    // 关闭弹窗
+    closeBtn.addEventListener('click', () => {
+        modal.classList.remove('active');
+        document.body.style.overflow = '';
+    })
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    })
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modal.classList.contains('active')) {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+    })
+</script>
+</body>
+</html>

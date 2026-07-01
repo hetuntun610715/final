@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Homepage Fixed</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,Helvetica,sans-serif}
+body{background:#fff}
+nav{background:#2c3e50;display:flex;justify-content:center;gap:2rem;padding:12px}
+nav a{color:#fff;text-decoration:none}
+.container{max-width:1200px;margin:auto;padding:20px}
+.page-title{text-align:center;margin:25px 0}
+.profile-wrap{display:flex;gap:30px;align-items:flex-start}
+.avatar-box{width:220px;height:220px;border:3px solid #6b9071;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer}
+.avatar-box img{width:100%;height:100%;object-fit:cover}
+.profile-text p{margin:8px 0}
+.intro-block{margin:25px 0}
+#editIntroBtn{margin-top:10px;padding:8px 14px;background:#ccc;border:none;cursor:pointer}
+.data-card{border:2px solid #6b9071;padding:12px;margin-bottom:15px;display:flex;gap:15px;cursor:pointer}
+.data-thumb{width:100px;height:100px;object-fit:cover}
+.comment-card{border:1px solid #ddd;padding:10px;margin-bottom:10px}
+footer{background:#6b9071;color:#fff;text-align:center;padding:10px;margin-top:30px}
+</style>
+</head>
+<body>
+<nav>
+<a href="index.html">HOME</a>
+<a href="condition.html">CONDITIONS</a>
+<a href="about.html">ASSESSMENT</a>
+<a href="Database.html">DATABASE</a>
+</nav>
+
+<h1 class="page-title" id="pageTitle">PERSONAL HOMEPAGE</h1>
+
+<div class="container">
+
+<div class="profile-wrap">
+<div class="avatar-box" id="mainAvatarBox">picture</div>
+<input type="file" id="avatarUpload" accept="image/*" style="display:none">
+
+<div class="profile-text">
+<p>Username: <span id="showUsername"></span></p>
+<p>Email: <span id="showEmail"></span></p>
+<p>Identity: <span id="showIdentity"></span></p>
+</div>
+</div>
+
+<div class="intro-block">
+<h3>Personal Introduction</h3>
+<p id="selfIntro">No introduction yet.</p>
+<button id="editIntroBtn">Edit Introduction</button>
+</div>
+
+<h3>Uploaded Data</h3>
+<div id="dataListWrap"></div>
+
+<h3 style="margin-top:30px">Comments</h3>
+<div id="commentHistory"></div>
+
+</div>
+
+<footer>WELCOME TO JOIN US!</footer>
+
+<script>
+const USER_LIST_KEY='userList';
+const CURRENT_USER_KEY='currentLoginUser';
+const LOGIN_STATE_KEY='loginState';
+const DATA_STORAGE_KEY='dataList';
+
+function getCurrentUser(){
+ return JSON.parse(localStorage.getItem(CURRENT_USER_KEY)||'null');
+}
+
+function saveAvatar(base64){
+
+    console.log("saveAvatar执行了");
+
+    let user = getCurrentUser();
+
+    console.log(user);
+
+    if(!user) return;
+
+    user.avatarUrl = base64;
+
+    try{
+
+        localStorage.setItem(
+            CURRENT_USER_KEY,
+            JSON.stringify(user)
+        );
+
+        let users = JSON.parse(
+            localStorage.getItem(
+                USER_LIST_KEY
+            ) || '[]'
+        );
+
+        let idx = users.findIndex(
+            u =>
+            u.username ===
+            user.username
+        );
+
+        console.log(
+            "找到用户:",
+            idx
+        );
+
+        if(idx > -1){
+
+            users[idx].avatarUrl =
+                base64;
+
+            localStorage.setItem(
+                USER_LIST_KEY,
+                JSON.stringify(users)
+            );
+
+            console.log(
+                "头像已保存"
+            );
+        }
+
+    }catch(err){
+
+        console.error(
+            "保存失败:",
+            err
+        );
+
+        alert(
+            "头像保存失败，可能图片过大"
+        );
+    }
+}
+
+window.onload=function(){
+
+const profileUsername=localStorage.getItem('profileUsername');
+const users=JSON.parse(localStorage.getItem(USER_LIST_KEY)||'[]');
+
+let user=getCurrentUser();
+
+if(profileUsername){
+ const target=users.find(u=>u.username===profileUsername);
+ if(target) user=target;
+}
+
+if(!user){
+ location.href='login.html';
+ return;
+}
+
+document.getElementById('pageTitle').innerText=user.username+"'s Homepage";
+document.getElementById('showUsername').innerText=user.username||'';
+document.getElementById('showEmail').innerText=user.email||'';
+document.getElementById('showIdentity').innerText=user.identity||user.role||'Ordinary personnel';
+
+const avatarBox=document.getElementById('mainAvatarBox');
+const avatarUpload=document.getElementById('avatarUpload');
+
+if(user.avatarUrl){
+ avatarBox.innerHTML='<img src="'+user.avatarUrl+'">';
+}
+
+avatarBox.onclick=()=>{
+ if(!profileUsername || user.username===getCurrentUser()?.username){
+   avatarUpload.click();
+ }
+};
+
+avatarUpload.onchange=(e)=>{
+
+    console.log("开始上传");
+
+    const file =
+        e.target.files[0];
+
+    if(!file){
+
+        console.log(
+            "没有选择文件"
+        );
+
+        return;
+    }
+
+    console.log(file);
+
+    const reader =
+        new FileReader();
+
+    reader.onload=(ev)=>{
+
+        console.log(
+            "图片读取完成"
+        );
+
+        saveAvatar(
+            ev.target.result
+        );
+
+        avatarBox.innerHTML =
+        `
+        <img
+        src="${ev.target.result}">
+        `;
+    };
+
+    reader.onerror=()=>{
+
+        console.log(
+            "读取失败"
+        );
+    };
+
+    reader.readAsDataURL(file);
+};
+
+const introKey='intro_'+user.username;
+const intro=document.getElementById('selfIntro');
+const saved=localStorage.getItem(introKey);
+if(saved) intro.innerText=saved;
+
+document.getElementById('editIntroBtn').onclick=()=>{
+ const me=getCurrentUser();
+ if(!me || me.username!==user.username) return;
+ const t=prompt('Edit introduction',intro.innerText);
+ if(t!==null){
+   intro.innerText=t;
+   localStorage.setItem(introKey,t);
+ }
+};
+
+const allData=JSON.parse(localStorage.getItem(DATA_STORAGE_KEY)||'[]');
+const uploads=allData.filter(d=>d.uploaderUsername===user.username);
+
+const wrap=document.getElementById('dataListWrap');
+
+if(uploads.length===0){
+ wrap.innerHTML='<p>No uploaded data yet.</p>';
+}else{
+ uploads.forEach(data=>{
+  const card=document.createElement('div');
+  card.className='data-card';
+  card.innerHTML=`
+  <img class="data-thumb" src="${data.files&&data.files.length?data.files[0]:''}">
+  <div>
+  <strong>${data.title||''}</strong><br>
+  Category: ${data.category||''}<br>
+  Event: ${data.eventSituation||''}<br>
+  Date: ${data.date||''}
+  </div>`;
+
+  card.onclick=()=>{
+   const idx=allData.findIndex(x=>x.id===data.id);
+   localStorage.setItem('currentDetailIndex',idx);
+   location.href='detail.html';
+  };
+  wrap.appendChild(card);
+ });
+}
+
+const commentBox=document.getElementById('commentHistory');
+for(let i=0;i<localStorage.length;i++){
+ const key=localStorage.key(i);
+ if(key && key.startsWith('comments_')){
+  try{
+   const arr=JSON.parse(localStorage.getItem(key));
+   if(Array.isArray(arr)){
+    arr.filter(c=>c.username===user.username).forEach(c=>{
+      const div=document.createElement('div');
+      div.className='comment-card';
+      div.textContent=c.text;
+      commentBox.appendChild(div);
+    });
+   }
+  }catch(e){}
+ }
+}
+
+if(commentBox.innerHTML===''){
+ commentBox.innerHTML='<p>No comments yet.</p>';
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>Login - 交互数据地图平台</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+        nav{background:#2c3e50;display:flex;justify-content:center;gap:2.5rem;padding:1rem 0;position:sticky;top:0;z-index:1000;}
+        nav a{color:white;text-decoration:none;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;}
+        nav a:hover{color:#a8d5a2;}
+        .container{max-width:500px;margin:3rem auto;padding:0 1.5rem;}
+        .form-title{text-align:center;font-size:1.8rem;margin-bottom:2rem;color:#2c3e50;}
+        .form-group{margin-bottom:1.2rem;}
+        .form-group label{display:block;margin-bottom:0.5rem;color:#333;font-weight:500;}
+        .form-group input{width:100%;padding:0.7rem;border:1px solid #ddd;border-radius:4px;font-size:1rem;}
+        .form-group input:focus{outline:none;border-color:#7a9473;}
+        .btn{width:100%;padding:0.8rem;border:none;border-radius:4px;background:#7a9473;color:white;font-size:1rem;cursor:pointer;margin-top:1rem;}
+        .btn:hover{background:#688062;}
+        .tourist-btn{background:#5a7294;margin-top:1.5rem;}
+        .tourist-btn:hover{background:#495e7a;}
+        .tip{text-align:center;margin-top:1rem;font-size:0.9rem;color:#666;}
+        .tip a{color:#7a9473;text-decoration:none;}
+        .error-tip{color:red;text-align:center;margin:1rem 0;font-size:0.9rem;display:none;}
+
+        .forgot-box{
+            margin-top: 1rem;
+            text-align: center;
+        }
+        .forgot-btn{
+            background: none;
+            border: none;
+            color: #7a9473;
+            cursor: pointer;
+            font-size: 0.9rem;
+            text-decoration: underline;
+        }
+        .reset-modal{
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .reset-card{
+            background: white;
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 400px;
+        }
+        .reset-title{
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        .close-btn{
+            margin-top: 1rem;
+            background: #ccc;
+        }
+        .switch-tip{
+            text-align:center;
+            margin:8px 0;
+            font-size:0.85rem;
+            color:#666;
+        }
+        .switch-btn{
+            color:#7a9473;
+            cursor:pointer;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <a href="index.html">HOME</a>
+        <a href="condition.html">CONDITIONS</a>
+        <a href="about.html">ASSESSMENT</a>        
+        <a href="Database.html">DATABASE</a>
+        <a href="login.html">ACCOUNT</a>
+    </nav>
+
+    <div class="container">
+        <h2 class="form-title">LOGIN TO YOUR ACCOUNT</h2>
+        <div class="error-tip" id="errorTip"></div>
+        <form id="loginForm">
+            <div class="form-group">
+                <label>Username / Email</label>
+                <input type="text" id="loginId" placeholder="Enter username or email" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="loginPwd" placeholder="Enter your password" required>
+            </div>
+            <button type="submit" class="btn">LOGIN</button>
+        </form>
+
+        <div class="forgot-box">
+            <button class="forgot-btn" id="forgotBtn">Forgot password / Account abnormal?</button>
+        </div>
+
+        <button class="btn tourist-btn" id="touristBtn">Tourist registration</button>
+        <p class="tip">Don't have an account? <a href="register.html">Register here</a></p>
+    </div>
+
+    <!-- 重置密码弹窗（支持邮箱/用户名两种找回方式） -->
+    <div class="reset-modal" id="resetModal">
+        <div class="reset-card">
+            <h3 class="reset-title">Reset Password / Fix Account</h3>
+            <div class="switch-tip">
+                <span id="switchText">Retrieve via Email</span> | 
+                <span class="switch-btn" id="switchModeBtn">Switch to Username</span>
+            </div>
+            <div class="form-group" id="emailInputWrap">
+                <label>Enter your registered email</label>
+                <input type="email" id="resetEmail" placeholder="Your email">
+            </div>
+            <div class="form-group" id="userInputWrap" style="display:none;">
+                <label>Enter your registered username</label>
+                <input type="text" id="resetUsername" placeholder="Your username">
+            </div>
+            <div class="form-group">
+                <label>New password (min 6 digits)</label>
+                <input type="password" id="newPwd" placeholder="New password">
+            </div>
+            <button class="btn" id="confirmResetBtn">Reset & Fix Account</button>
+            <button class="btn close-btn" id="closeResetBtn">Cancel</button>
+        </div>
+    </div>
+
+    <script>
+        // ===== 账号排查工具，F12控制台查看全部注册账号 =====
+        (function checkAllUsers(){
+          const list = JSON.parse(localStorage.getItem('userList') || '[]');
+          console.log("========= 本地全部注册账号清单 =========");
+          console.table(list);
+          list.forEach((u,idx)=>{
+            console.log(`账号${idx+1} | 用户名：${u.username} | 绑定邮箱：${u.email || '无邮箱字段'}`);
+          })
+        })();
+
+        const USER_LIST_KEY = 'userList';
+        const LOGIN_STATE_KEY = 'loginState';
+        const CURRENT_USER_KEY = 'currentLoginUser'; // 新增全局用户存储key，和homepage统一
+        const GLOBAL_UPLOAD_KEY = 'allUploadData';
+
+        if (!localStorage.getItem(GLOBAL_UPLOAD_KEY)) {
+            localStorage.setItem(GLOBAL_UPLOAD_KEY, JSON.stringify([]));
+        }
+
+        const loginForm = document.getElementById('loginForm');
+        const errorTip = document.getElementById('errorTip');
+        const touristBtn = document.getElementById('touristBtn');
+        const forgotBtn = document.getElementById('forgotBtn');
+        const resetModal = document.getElementById('resetModal');
+        const closeResetBtn = document.getElementById('closeResetBtn');
+        const confirmResetBtn = document.getElementById('confirmResetBtn');
+        // 找回模式切换元素
+        const switchModeBtn = document.getElementById('switchModeBtn');
+        const switchText = document.getElementById('switchText');
+        const emailInputWrap = document.getElementById('emailInputWrap');
+        const userInputWrap = document.getElementById('userInputWrap');
+        let findByEmail = true; // 默认邮箱找回
+
+        const getUserList = () => JSON.parse(localStorage.getItem(USER_LIST_KEY) || '[]');
+        const saveUserList = (list) => localStorage.setItem(USER_LIST_KEY, JSON.stringify(list));
+
+        // 自动修复残缺用户数据（补全缺失字段）
+        function fixAllUserFields(userArr){
+            return userArr.map(u=>{
+                const newUser = {...u};
+                if(!newUser.isVerified) newUser.isVerified = true;
+                if(!newUser.role) newUser.role = 'ordinary';
+                if(!newUser.email) newUser.email = "";
+                if(!newUser.avatarUrl) newUser.avatarUrl = ""; // 兼容头像字段
+                return newUser;
+            })
+        }
+
+        // 登录逻辑【核心修改：登录成功同时写入两套存储】
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const loginId = document.getElementById('loginId').value.trim();
+            const loginPwd = document.getElementById('loginPwd').value;
+            let userList = getUserList();
+            userList = fixAllUserFields(userList);
+            saveUserList(userList);
+
+            const user = userList.find(
+                u => (u.username === loginId || u.email.toLowerCase() === loginId.toLowerCase()) && u.password === loginPwd
+            );
+
+            if (!user) {
+                showError('Invalid username/email or password! Try reset your password below.');
+                return;
+            }
+
+            // 1. 写入登录状态标识（Database页面使用）
+            localStorage.setItem(LOGIN_STATE_KEY, JSON.stringify({
+                isLogin: true,
+                isTourist: false,
+                username: user.username,
+                email: user.email,
+                loginTime: new Date().getTime()
+            }));
+
+            // 2. 写入完整用户信息（homepage页面读取个人信息、头像、身份）
+            localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+
+            alert(`Welcome back, ${user.username}!`);
+            window.location.href = 'Database.html';
+        });
+
+        // 游客登录（游客无完整用户数据，不写入currentLoginUser）
+        touristBtn.addEventListener('click', () => {
+            localStorage.setItem(LOGIN_STATE_KEY, JSON.stringify({
+                isLogin: true,
+                isTourist: true,
+                username: 'Tourist',
+                loginTime: new Date().getTime()
+            }));
+            // 游客清空用户信息，防止个人主页读取错乱
+            localStorage.removeItem(CURRENT_USER_KEY);
+            alert('Welcome! Tour mode: View only, cannot enter details / upload / delete.');
+            window.location.href = 'Database.html';
+        });
+
+        // 打开重置弹窗
+        forgotBtn.addEventListener('click', () => {
+            resetModal.style.display = 'flex';
+        });
+        closeResetBtn.addEventListener('click', () => {
+            resetModal.style.display = 'none';
+            // 清空输入框
+            document.getElementById('resetEmail').value = '';
+            document.getElementById('resetUsername').value = '';
+            document.getElementById('newPwd').value = '';
+        });
+
+        // 切换找回方式：邮箱 / 用户名
+        switchModeBtn.addEventListener('click',()=>{
+            findByEmail = !findByEmail;
+            if(findByEmail){
+                switchText.textContent = "Retrieve via Email";
+                switchModeBtn.textContent = "Switch to Username";
+                emailInputWrap.style.display = 'block';
+                userInputWrap.style.display = 'none';
+            }else{
+                switchText.textContent = "Retrieve via Username";
+                switchModeBtn.textContent = "Switch to Email";
+                emailInputWrap.style.display = 'none';
+                userInputWrap.style.display = 'block';
+            }
+        })
+
+        // 重置密码核心逻辑（去空格、忽略大小写、兼容无邮箱账号）
+        confirmResetBtn.addEventListener('click', () => {
+            const newPwd = document.getElementById('newPwd').value.trim();
+            let targetUser = null;
+            let userList = getUserList();
+            userList = fixAllUserFields(userList);
+
+            if(findByEmail){
+                const inputMail = document.getElementById('resetEmail').value.trim().toLowerCase();
+                if(!inputMail){
+                    alert('Please fill in your registered email!');
+                    return;
+                }
+                targetUser = userList.find(u => u.email.toLowerCase() === inputMail);
+            }else{
+                const inputUser = document.getElementById('resetUsername').value.trim();
+                if(!inputUser){
+                    alert('Please fill in your registered username!');
+                    return;
+                }
+                targetUser = userList.find(u => u.username === inputUser);
+            }
+
+            if(!targetUser){
+                alert('No matching account found! Please check your input, or press F12 to view all registered accounts.');
+                return;
+            }
+            if(newPwd.length < 6){
+                alert('New password must be at least 6 characters!');
+                return;
+            }
+
+            // 重置密码 + 修复账号验证状态
+            targetUser.password = newPwd;
+            targetUser.isVerified = true;
+            saveUserList(userList);
+
+            alert('Account reset success! You can log in with your new password now.');
+            resetModal.style.display = 'none';
+        });
+
+        function showError(msg) {
+            errorTip.textContent = msg;
+            errorTip.style.display = 'block';
+            setTimeout(() => {
+                errorTip.style.display = 'none';
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

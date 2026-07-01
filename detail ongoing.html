@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Detail Ongoing</title>
+<style>
+/* ========== 完全按你图片的排版 不改动任何布局 ========== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body {
+    background: #fff;
+    font-family: Arial, sans-serif;
+}
+.container {
+    width: 1000px;
+    margin: 0 auto;
+    padding: 20px;
+}
+
+/* 顶部区域 */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 40px;
+}
+.addBtn {
+    padding: 6px 22px;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* 列表：垂直往下罗列（和你图2一样） */
+#listContainer {
+    display: flex;
+    flex-direction: column;
+    gap: 50px;
+}
+
+/* 单条卡片：完全按你原图布局 */
+.item {
+    display: flex;
+    align-items: flex-start;
+    gap: 25px;
+    padding-bottom: 20px;
+}
+.item img {
+    width: 240px;
+    height: 180px;
+    object-fit: cover;
+    cursor: pointer;
+    border: 1px solid #ccc;
+}
+.info {
+    flex: 1;
+    line-height: 1.8;
+    font-size: 14px;
+}
+.info h3 {
+    margin-bottom: 8px;
+    font-size: 16px;
+}
+
+/* ========== 固定上传弹窗：位置固定 不能拖动 ========== */
+.uploadModal {
+    position: fixed;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 650px;
+    background: white;
+    padding: 30px;
+    box-shadow: 0 0 30px rgba(0,0,0,0.2);
+    z-index: 9999;
+    display: none;
+}
+.overlay {
+    position: fixed;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.4);
+    z-index: 9998;
+    display: none;
+}
+.show { display: block !important; }
+
+.formLine {
+    margin-bottom: 16px;
+}
+.formLine label {
+    display: block;
+    margin-bottom: 4px;
+    font-weight: bold;
+}
+.formLine input, .formLine textarea {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid #ccc;
+}
+.btns {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+}
+.btns button {
+    padding: 6px 18px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+    <div class="header">
+        <h2>Detail Ongoing</h2>
+        <button class="addBtn" onclick="openUpload()">add</button>
+    </div>
+
+    <!-- 数据列表：只显示 continuous 状态 自动往下排列 -->
+    <div id="listContainer"></div>
+</div>
+
+<!-- 固定上传弹窗（布局固定 不可移动） -->
+<div class="overlay" id="overlay"></div>
+<div class="uploadModal" id="uploadModal">
+    <h3>上传信息</h3>
+    <div class="formLine">
+        <label>图片URL</label>
+        <input type="text" id="img">
+    </div>
+    <div class="formLine">
+        <label>标题</label>
+        <input type="text" id="title">
+    </div>
+    <div class="formLine">
+        <label>描述</label>
+        <textarea id="desc" rows="3"></textarea>
+    </div>
+    <div class="formLine">
+        <label>时间</label>
+        <input type="text" id="time">
+    </div>
+    <div class="btns">
+        <button onclick="closeUpload()">取消</button>
+        <button onclick="submitData()">提交</button>
+    </div>
+</div>
+
+<script>
+// ===================== 核心：只加载 continuous 状态的数据 =====================
+window.onload = function() {
+    loadContinuousData();
+};
+
+// 1. 从你的数据库加载 continuous 状态数据
+function loadContinuousData() {
+    // 你后端接口地址：只返回 status = "continuous" 的数据
+    fetch("/api/getData?status=continuous")
+    .then(res => res.json())
+    .then(data => {
+        let list = document.getElementById("listContainer");
+        list.innerHTML = "";
+
+        // 循环渲染 排版完全和你原图一样
+        data.forEach(item => {
+            list.innerHTML += `
+            <div class="item">
+                <img src="${item.img}" onclick="goDetail(${item.id})">
+                <div class="info">
+                    <h3>${item.title}</h3>
+                    <p>${item.desc}</p>
+                    <p>${item.time}</p>
+                </div>
+            </div>
+            `;
+        });
+    });
+}
+
+// 2. 打开固定上传弹窗
+function openUpload() {
+    document.getElementById("uploadModal").classList.add("show");
+    document.getElementById("overlay").classList.add("show");
+}
+
+// 3. 关闭弹窗
+function closeUpload() {
+    document.getElementById("uploadModal").classList.remove("show");
+    document.getElementById("overlay").classList.remove("show");
+}
+
+// 4. 提交上传（自动添加到列表下方）
+function submitData() {
+    let formData = {
+        img: document.getElementById("img").value,
+        title: document.getElementById("title").value,
+        desc: document.getElementById("desc").value,
+        time: document.getElementById("time").value,
+        status: "continuous" // 强制保存为 continuous
+    };
+
+    // 提交到你的数据库
+    fetch("/api/submitData", {
+        method: "POST",
+        headers:{"Content-Type":"application/json"},
+        body: JSON.stringify(formData)
+    }).then(() => {
+        closeUpload();
+        loadContinuousData(); // 提交后刷新列表
+    });
+}
+
+// 5. 点击图片跳转到详情
+function goDetail(id) {
+    location.href = "detail.html?id=" + id;
+}
+</script>
+</body>
+</html>

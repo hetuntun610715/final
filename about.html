@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EIA Analysis</title>
+    <style>
+        /* 全局统一 Arial 字体 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+        html, body {
+            width: 100%;
+            min-height: 100vh;
+        }
+
+        /* 全站统一低饱和半透明页面背景（仅正文区域生效） */
+        body {
+            background-image: url("picture/40.png");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            position: relative;
+            line-height: 1.6;
+            color: #222;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.75);
+            filter: saturate(40%);
+            z-index: -1;
+        }
+
+        /* ========== 导航栏 完整不透光修复 ========== */
+        nav {
+            background-image: url('picture/56.jpg');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            padding: 1.5rem 2rem;
+            display: flex;
+            gap: 2.5rem;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+        }
+        nav::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            background-color: rgba(0, 0, 0, 0.18);
+        }
+        nav ul {
+            display: flex;
+            justify-content: center;
+            gap: 2.5rem;
+            list-style: none;
+            flex-wrap: wrap;
+            position: relative;
+            z-index: 15;
+        }
+        nav a {
+            color: #fff;
+            text-decoration: none;
+            font-size: 1rem;
+            text-transform: uppercase;
+        }
+        nav a:hover {
+            text-decoration: underline;
+        }
+
+        /* 主体容器：全站统一80%宽度，最大1200px居中 */
+        .container {
+            width: 80%;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 30px 0;
+        }
+
+        /* 标题统一大写规范 */
+        h1 {
+            text-align: center;
+            text-transform: uppercase;
+            font-size: 1.5rem;
+            margin: 1rem 0;
+            letter-spacing: 1px;
+        }
+        h2 {
+            text-align: center;
+            text-transform: uppercase;
+            font-size: 1.3rem;
+            margin-bottom: 2rem;
+            font-weight: 500;
+        }
+        h3 {
+            text-transform: uppercase;
+            font-size: 1rem;
+            margin: 2.5rem 0 1rem;
+            letter-spacing: 0.5px;
+        }
+
+        /* 段落文本 */
+        p {
+            font-size: 0.95rem;
+            margin-bottom: 1rem;
+            text-align: justify;
+        }
+
+        /* ===================== 图片放大功能新增样式 ===================== */
+        /* 统一图片父容器，用于定位放大按钮 */
+        .img-wrap {
+            width: 100%;
+            margin: 2rem auto 0.3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .img-wrap img {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+        /* 放大按钮 默认隐藏 */
+        .zoom-btn {
+            position: absolute;
+            right: 12px;
+            bottom: 12px;
+            background: rgba(0,0,0,0.65);
+            color: #fff;
+            border: none;
+            padding: 6px 12px;
+            font-size: 12px;
+            text-transform: uppercase;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s ease;
+            border-radius: 3px;
+        }
+        /* 鼠标悬浮图片容器显示放大按钮 */
+        .img-wrap:hover .zoom-btn {
+            opacity: 1;
+            visibility: visible;
+        }
+        /* 按钮悬浮提示文字 */
+        .zoom-btn::after {
+            content: "View full size";
+            position: absolute;
+            bottom: 110%;
+            right: 0;
+            white-space: nowrap;
+            background: #222;
+            color: #fff;
+            padding: 4px 8px;
+            font-size: 11px;
+            border-radius: 2px;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.2s;
+        }
+        .zoom-btn:hover::after {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* 全屏遮罩层 */
+        .fullscreen-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.92);
+            z-index: 9999;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            overflow: hidden;
+        }
+        .fullscreen-modal.active {
+            display: flex;
+        }
+        /* 全屏大图 增加缩放过渡动画 */
+        .modal-img {
+            max-width: 92vw;
+            max-height: 92vh;
+            object-fit: contain;
+            transition: transform 0.12s ease-out;
+            transform-origin: center center;
+        }
+        /* 全屏关闭按钮 */
+        .close-modal-btn {
+            position: fixed;
+            right: 30px;
+            bottom: 30px;
+            background: rgba(255,255,255,0.2);
+            color: #fff;
+            border: 1px solid #fff;
+            padding: 8px 16px;
+            font-size: 13px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: 0.2s;
+            z-index: 10000;
+        }
+        .close-modal-btn:hover {
+            background: rgba(255,255,255,0.35);
+        }
+        /* ============================================================== */
+
+        /* 统一图注样式：浅灰、小号、右对齐，全站通用 */
+        .caption-right {
+            font-size: 12px;
+            color: #666;
+            text-align: right;
+            margin: 0 auto 2rem;
+        }
+
+        /* ================== 五图擦除轮播：取消100vw超宽，限制统一宽度 ================== */
+        .full-slider-wrap {
+            width: 100%;
+            overflow: hidden;
+            margin: 2rem auto 0.3rem;
+            border: 1px solid #eee;
+            position: relative;
+        }
+        .slide-inner {
+            position: relative;
+            width: 100%;
+        }
+        .slide-img {
+            width: 100%;
+            height: auto;
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .img-1 { position: relative; z-index: 1; }
+        .img-2 { z-index:2; animation: wipe2 40s infinite linear; }
+        .img-3 { z-index:3; animation: wipe3 40s infinite linear; }
+        .img-4 { z-index:4; animation: wipe4 40s infinite linear; }
+        .img-5 { z-index:5; animation: wipe5 40s infinite linear; }
+
+        @keyframes wipe2 {
+            0%    { clip-path: inset(0 100% 0 0); }
+            20%   { clip-path: inset(0 100% 0 0); }
+            28%   { clip-path: inset(0 0 0 0); }
+            40%   { clip-path: inset(0 0 0 0); }
+            100%  { clip-path: inset(0 100% 0 0); }
+        }
+        @keyframes wipe3 {
+            0%    { clip-path: inset(0 100% 0 0); }
+            40%   { clip-path: inset(0 100% 0 0); }
+            48%   { clip-path: inset(0 0 0 0); }
+            60%   { clip-path: inset(0 0 0 0); }
+            100%  { clip-path: inset(0 100% 0 0); }
+        }
+        @keyframes wipe4 {
+            0%    { clip-path: inset(0 100% 0 0); }
+            60%   { clip-path: inset(0 100% 0 0); }
+            68%   { clip-path: inset(0 0 0 0); }
+            80%   { clip-path: inset(0 0 0 0); }
+            100%  { clip-path: inset(0 100% 0 0); }
+        }
+        @keyframes wipe5 {
+            0%    { clip-path: inset(0 100% 0 0); }
+            80%   { clip-path: inset(0 100% 0 0); }
+            88%   { clip-path: inset(0 0 0 0); }
+            98%   { clip-path: inset(0 0 0 0); }
+            100%  { clip-path: inset(0 100% 0 0); }
+        }
+
+        /* 原全屏单图改为统一宽度容器 */
+        .full-img-wrap {
+            width: 100%;
+            margin: 2rem auto 0.3rem;
+            position: relative;
+            overflow: hidden;
+        }
+        .full-img-wrap img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border: none;
+        }
+
+        /* 视频容器 增加z-index防止被遮罩盖住控件 */
+        .video-box {
+            width: 100%;
+            aspect-ratio: 16/9;
+            margin: 0 auto 0.3rem;
+            border: 1px solid #aaa;
+            background: #333;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            z-index: 2;
+        }
+        .video-box video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            cursor: pointer;
+        }
+
+        /* 全站统一绿色返回按钮 */
+        .back-btn-wrap {
+            text-align: center;
+            margin: 40px 0 20px;
+        }
+        .back-button {
+            display: inline-block;
+            padding: 12px 30px;
+            background-color: #6b9071;
+            color: #fff;
+            text-decoration: none;
+            text-transform: uppercase;
+            font-size: 1rem;
+            border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .back-button:hover {
+            background-color: #54785a;
+        }
+
+        /* 页脚 同步全站绿色 #6b9071 */
+        footer {
+            background-color: #6b9071;
+            color: #fff;
+            text-align: center;
+            padding: 0.7rem;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            width: 100%;
+        }
+
+        /* 以下是原about页面的独立样式 */
+        .main-top-title {
+            font-size: 2.2rem;
+            font-weight: 900;
+            text-align: center;
+            text-transform: uppercase;
+            margin-bottom: 2.5rem;
+            line-height: 1.3;
+        }
+        .intro-text, .desc-text {
+            font-size: 1rem;
+            line-height: 1.6;
+            margin: 0 auto 1.5rem;
+            text-align: justify;
+            text-justify: inter-word;
+        }
+        .section-box {
+            border: 2px solid #6b9071;
+            padding: 1rem;
+            text-align: center;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 2rem;
+        }
+        .analysis-title {
+            text-align: center;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+        .analysis-subtitle {
+            text-align: center;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            font-size: 1.1rem;
+        }
+        .logo-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1.5rem;
+            background-color: rgba(240,240,240,0.85);
+            padding: 2rem;
+            margin-bottom: 3rem;
+        }
+        .logo-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            text-decoration: none;
+            color: #333;
+            transition: transform 0.2s;
+        }
+        .logo-item:hover {
+            transform: translateY(-4px);
+        }
+        .logo-item img {
+            width: 90px;
+            height: 90px;
+            object-fit: contain;
+            margin-bottom: 0.5rem;
+        }
+        .logo-item span {
+            font-size: 0.85rem;
+            line-height: 1.3;
+        }
+        .clickable-image {
+            width: 100%;
+            border: 2px solid #6b9071;
+            cursor: pointer;
+            display: block;
+            object-fit: cover;
+            margin-bottom: 0.3rem;
+        }
+        .law-link {
+            color: #004499;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <ul>
+            <li><a href="index.html">HOME</a></li>
+            <li><a href="condition.html">CONDITIONS</a></li>
+            <li><a href="about.html">ASSESSMENT</a></li>
+            <li><a href="Database.html">DATABASE</a></li>
+        </ul>
+    </nav>
+
+    <div class="container">
+        <!-- 原about头部内容 -->
+        <h2 class="main-top-title">Analysis of Environmental Impact Assessment (EIA) documents</h2>
+        <p class="intro-text">This project takes the ongoing avocado (citrus) plantation project of Aquaterra, which is undergoing environmental impact assessment, as the starting point. It analyzes the corresponding environmental impact assessment (EIA) documents and the operational principles and relevant laws of the environmental impact assessment process required for this project, in order to help understand the EIA documents.</p>
+
+        <div class="section-box">The purpose of environmental impact assessment (EIA)</div>
+        <p class="intro-text">Environmental Impact Assessment (EIA) is a preventive tool within environmental policies, designed to ensure that the potential environmental impacts of certain projects are studied and evaluated. Environmental Impact Assessment is applicable to public and private projects that may have significant environmental impacts. Its purpose is to determine the environmental feasibility of these projects. Since development projects, such as the avocado (citrus) plantation I am currently researching, once implemented, often have irreversible impacts on the environment, environmental impact assessment can be conducted in advance to predict these impacts rather than waiting for problems to arise and then making remedial measures.</p>
+
+        <div class="section-box">Analysis and Comparison of Existing EIA Files</div>
+        <p class="analysis-subtitle">Aquaterra Avocado Plantation</p>
+
+        <!-- ========== 此处插入原avocado完整所有内容 ========== -->
+        <p>This section takes the avocado (citrus) plantations under the jurisdiction of Aquaterra that are currently applying for permits as the starting point, and analyzes the four environmental impact assessment (EIA) documents corresponding to this project (including the ongoing fourth one), studying the underlying operational principles and related institutional laws, as well as analyzing the responsibility division and operation principles of the company structure and environmental assessment. The study of the underlying exploration reveals that the assessment content ignores the existing complex and overlapping environmental issues.</p>
+
+        <h3>Background Introduction</h3>
+        <p>
+            This avocado plantation is managed by Exponente Frugal Lda, a subsidiary of Aquaterra, and is located in the Alentejo region of Portugal (Figure 1). It is situated within the t3 aquifer on the left bank of the Sado River and is located within two "Natural 2000" protected areas. Currently, this area is facing significant environmental pressure. The project has undergone three assessments. When submitting the third set of documents, the crops grown were changed from avocados to citrus fruits that they believed had lower water consumption. The company is currently conducting the fourth environmental impact assessment, but it has not yet been approved. The assessment report is still being revised and will be resubmitted.
+        </p>
+
+        <div class="full-img-wrap img-wrap">
+            <img src="picture/59.png" alt="EIA related institutions and laws diagram">
+            <button class="zoom-btn" data-src="picture/59.png">ZOOM</button>
+        </div>
+        <p class="caption-right">Figure 1. Location of the Portuguese (Avocado) Project</p>
+
+        <p>The following figures (Figure 2 and Figure 3) illustrate the changes in project scale and planting area in the four environmental impact assessment reports submitted by this avocado (citrus) plantation. Figure 1 depicts the changes in planting area in the four environmental impact assessment documents as well as the location of the wells. The area changes are compared visually using the overlay method. It can be seen that even if the project fails to pass the assessment, it will still be continued and optimized.</p>
+
+        <!-- 五图轮播容器带放大按钮 -->
+        <div class="full-slider-wrap img-wrap">
+            <div class="slide-inner">
+                <img class="slide-img img-1" src="picture/36.png" alt="img1">
+                <img class="slide-img img-2" src="picture/37.png" alt="img2">
+                <img class="slide-img img-3" src="picture/38.png" alt="img3">
+                <img class="slide-img img-4" src="picture/39.png" alt="img4">
+                <img class="slide-img img-5" src="picture/40.png" alt="img5">
+            </div>
+            <button class="zoom-btn" data-src="picture/36.png">ZOOM</button>
+        </div>
+        <p class="caption-right">Figure 2. Four changes in planting area</p>
+
+        <div class="full-img-wrap img-wrap">
+            <img src="picture/55.png" alt="EIA related institutions and laws diagram">
+            <button class="zoom-btn" data-src="picture/55.png">ZOOM</button>
+        </div>
+        <p class="caption-right">Figure 3. Comparison of the contents of four EIA documents</p>
+
+        <!-- 视频模块无放大功能 -->
+        <div class="video-box">
+            <video 
+                controls 
+                preload="metadata" 
+                playsinline 
+                muted
+                poster="picture/58.png"
+            >
+                <source src="film/2.mp4" type="video/mp4">
+                <p style="color:#fff;">Your browser cannot load this video, please check the video file format and path.</p>
+            </video>
+        </div>
+        <p class="caption-right">Video 1. Simulation modeling of avocado plantation scene</p>
+
+        <h3>The reasons for the continuation of the project</h3>
+        <p>Since its initial submission, this avocado (citrus) plantation project has undergone numerous revisions and reviews. Despite repeated requests from relevant authorities and local groups for additional information and addressing environmental issues, Aquaterra Company has continued to submit updated versions of the proposal.
+This persistence reveals a core contradiction behind the expansion of avocado cultivation in the Alentejo region: the economic value of agricultural development often outweighs the costs of repeatedly conducting environmental assessments.
+The environmental impact assessment (EIA) is not a termination mechanism;
+Rather, it is more like a process that allows the project to gradually approach an "acceptable state".</p>
+
+        <h3>The reasons for the expansion of water-intensive crops</h3>
+        <p>
+            Avocado, as a high-value agricultural product, has seen a continuous increase in global market demand and is regarded as a high-return investment opportunity. The following figure (Figure 2) shows the avocado-exporting countries in Portugal. In 2023, Portugal's avocado export volume exceeded 10 million kilograms, with an export value of 345.92 million US dollars, creating considerable economic value. At the same time, as mentioned in the previous article (Contradictory Reality), due to the reduction in groundwater resources, pine trees have difficulty bearing fruit, which has affected farmers' profits. Therefore, agriculture is shifting from traditional crop cultivation to more export-oriented and more profitable planting types.
+        </p>
+
+        <div class="full-img-wrap img-wrap">
+            <img src="picture/17.png" alt="Portugal avocado export chart">
+            <button class="zoom-btn" data-src="picture/17.png">ZOOM</button>
+        </div>
+        <p class="caption-right">Figure 4. Portuguese avocado exports</p>
+
+        <h3>The required assessment institutions for the project and the relevant laws</h3>
+        <p>
+            The figure below (Figure 5) illustrates the various relevant institutions and laws that need to be evaluated for the implementation of this avocado (citrus) plantation project. As shown in the figure, to apply for land for growing crops in a certain area, one usually needs to conduct evaluations with relevant institutions in four aspects: land application, water resource usage, environmental impact, and agricultural operation. Moreover, since this avocado (citrus) project is located in a special position within natural2000, it needs to add an assessment act specifically for the habitats within natural2000. Thus, it can be seen that the Portuguese government has assigned different evaluation contents to different relevant institutions, resulting in scattered evaluation contents and preventing the environmental impact assessment from fully considering the cumulative effects of the complex local environmental conditions.
+        </p>
+
+        <div class="full-img-wrap img-wrap">
+            <img src="picture/32.png" alt="EIA related institutions and laws diagram">
+            <button class="zoom-btn" data-src="picture/32.png">ZOOM</button>
+        </div>
+        <p class="caption-right">Figure 5. Relevant institutions and legal framework for plantation project assessment</p>
+
+        <h3>The missing part of the environmental impact assessment (EIA)</h3>
+        <h3>1</h3>
+        
+        <div class="img-wrap">
+            <img src="picture/60.png" alt="EIA document screenshot">
+            <button class="zoom-btn" data-src="picture/60.png">ZOOM</button>
+        </div>
+        <p class="caption-right">Figure 6. Screenshot of the content of the EIA document</p>
+
+        <p>
+            In the EIA document, it is acknowledged that during the construction phase, construction activities and heavy machinery will compact the soil, reducing its permeability, increasing surface runoff, and temporarily reducing groundwater recharge. They did not deny the existence of the influence, but rather believed that the scale of this influence was too small to be a cause for concern. However, as mentioned in the previous flood section, the reduced permeability would decrease the rainfall replenishment to the aquifer and trigger flood risks, and this event has already occurred. Therefore, they overlooked the combined environmental problem of the small-scale influence they considered, along with the existing floods and the reduction in groundwater recharge.
+        </p>
+
+        <h3>2</h3>
+        <div class="img-wrap">
+            <img src="picture/61.png" alt="EIA document screenshot">
+            <button class="zoom-btn" data-src="picture/61.png">ZOOM</button>
+        </div>
+        <p class="caption-right">Figure 7. Screenshot of the content of the EIA document</p>
+        <p>The EIA document acknowledges that the project will continue to use agricultural chemicals in the future and believes that these risks can be controlled through management and monitoring. However, the Alentso region already has nitrate pollution due to the use of fertilizers for rice (polluting the soil). On this basis, the seemingly limited fertilizer input in this single avocado (orange) plantation and the existing pollution have created a cumulative effect.</p>
+
+        <h3>3</h3>
+        <div class="img-wrap">
+            <img src="picture/62.png" alt="EIA document screenshot">
+            <button class="zoom-btn" data-src="picture/62.png">ZOOM</button>
+        </div>
+        <p class="caption-right">Figure 8. Screenshot of the content of the EIA document</p>
+        <p>The EIA simulation results show that the groundwater extraction required for project irrigation will lead to a decline in the groundwater level of the PT05T3 aquifer. Although the EIA considers this decline to be part of an existing trend within the region and explains it as the process of the aquifer transitioning to a new hydrodynamic balance, rather than evidence of overexploitation, this result still indicates that the project will directly participate in the changes of the local groundwater system. Combined with the previously mentioned issue of reduced groundwater recharge, it can be seen that this project simultaneously affects both the recharge and extraction of the groundwater system, further exacerbating the regional water resource pressure and possibly increasing long-term environmental risks such as land subsidence.</p>
+        <!-- ========== avocado内容结束 ========== -->
+
+        <div class="section-box">RELEVANT LAWS</div>
+        <p class="desc-text">1.[Environmental Impact Assessment Law]  Decree-Law No. 151-B/2013</p>
+        <p class="desc-text">Introduction: </p>
+        <p class="desc-text">The current legal framework for environmental impact assessment (EIA) is stipulated by Decree No. 151-B/2013 (as amended) promulgated on October 31, 2013. Environmental Impact Assessment (EIA) is a principle that is stipulated in Article 18 of the Environmental Framework Act (Law No. 19/2014 of April 14, 2014). The current legal framework for environmental impact assessment (EIA) is defined by Decree No. 151-B/2013, which was promulgated on October 31, 2013, and which translates the EU Directive 2011/92/EU on assessing the environmental impact of certain public and private projects (amended by EU Directive 2014/52/EU) into domestic law.</p>
+        <p class="desc-text">Related Links:
+            <a href="https://apambiente.pt/avaliacao-e-gestao-ambiental/legislacao-7?utm" target="_blank" class="law-link">https://apambiente.pt/avaliacao-e-gestao-ambiental/legislacao-7?utm</a>
+        </p>
+
+        <p class="desc-text">2. [Environmental Basic Law] Law No. 19/2014</p>
+        <p class="desc-text">Introduction: </p>
+        <p class="desc-text">This law serves as the highest-level framework law for environmental governance in Portugal, clearly stating that environmental impact assessment (AIA) is an important implementation tool for environmental policies.
+        </p>
+        <p class="desc-text">Related Links:
+            <a href="https://diariodarepublica.pt/dr/detalhe/lei/19-2014-25344037?utm" target="_blank" class="law-link">https://diariodarepublica.pt/dr/detalhe/lei/19-2014-25344037?utm</a>
+        </p>
+
+        <p class="desc-text">3. [Water Law] Lei n.º 58/2005, de 29 de dezembro</p>
+        <p class="desc-text">Introduction: </p>
+        <p class="desc-text">This law incorporates the EU's "Water Framework Directive" into the Portuguese legal system. Its aim is to ensure the long-term sustainable utilization of water resources.
+        </p>
+        <p class="desc-text">Related Links:
+            <a href="https://diariodarepublica.pt/dr/detalhe/lei/58-2005-469068?utm" target="_blank" class="law-link">https://diariodarepublica.pt/dr/detalhe/lei/58-2005-469068?utm</a>
+        </p>
+
+        <p class="desc-text">4. [Water Resources Utilization Permit Law] Decreto-Lei n.º 226-A/2007</p>
+        <p class="desc-text">Introduction: </p>
+        <p class="desc-text">This law stipulates water extraction permits: permits for groundwater extraction, irrigation, dam and water storage facility permits. Any agricultural enterprise that intends to extract large amounts of water resources must abide by this law.
+        </p>
+        <p class="desc-text">Related Links:
+            <a href="https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2007-34479475?utm" target="_blank" class="law-link">https://diariodarepublica.pt/dr/legislacao-consolidada/decreto-lei/2007-34479475?utm</a>
+        </p>
+
+        <p class="desc-text">5. [Regarding Natural 2000] The Habitats Directive (Council Directive 92/43/EEC) </p>
+        <p class="desc-text">Introduction: </p>
+        <p class="desc-text">The aim is to assess the potential impact of this plan or project (including when used in combination with other plans or projects) on the Natura 2000 protected areas and their conservation objectives. These conclusions should eliminate all reasonable scientific doubts regarding the impact of the proposed project.
+        </p>
+        <p class="desc-text">Related Links:
+            <a href="httpsenvironment.ec.europa.eu/topics/nature-and-biodiversity/habitats-directive_en" target="_blank" class="law-link">https://environment.ec.europa.eu/topics/nature-and-biodiversity/habitats-directive_en</a>
+        </p>
+
+
+        <div class="section-box">RELEVANT INSTITUTIONS</div>
+
+        <div class="logo-grid">
+            <a href="https://siliamb.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/5.png" alt="SILIAMB">
+                <span>Integrated Licensing System</span>
+            </a>
+            <a href="https://sniamb.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/6.png" alt="SNIAMB">
+                <span>Georeferenced Information</span>
+            </a>
+            <a href="https://snirh.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/7.png" alt="SNIRH">
+                <span>Water Resources Info</span>
+            </a>
+            <a href="https://qualar.apambiente.pt/" target="_blank" class="logo-item">
+                <img src="picture/8.png" alt="QUALAR">
+                <span>Air Quality Information</span>
+            </a>
+            <a href="https://rea.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/9.png" alt="REA">
+                <span>National Environment Relationship</span>
+            </a>
+            <a href="https://participa.pt/" target="_blank" class="logo-item">
+                <img src="picture/10.png" alt="Participa">
+                <span>Public Consultation</span>
+            </a>
+            <a href="https://silogr.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/11.png" alt="SILOGR">
+                <span>Waste Licensing Info</span>
+            </a>
+            <a href="https://cosmo.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/12.png" alt="COSMO">
+                <span>Costela Monitoring</span>
+            </a>
+            <a href="https://siaia.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/13.png" alt="SIAIA">
+                <span>Environmental Impact Assessment</span>
+            </a>
+            <a href="https://enea.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/14.png" alt="ENEA">
+                <span>Environmental Education</span>
+            </a>
+            <a href="https://radnet.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/15.png" alt="RADNET">
+                <span>Radiation Monitoring</span>
+            </a>
+            <a href="https://life.apambiente.pt" target="_blank" class="logo-item">
+                <img src="picture/16.png" alt="LIFE">
+                <span>EU LIFE Programme</span>
+            </a>
+        </div>
+    </div>
+
+
+    <footer>
+        Welcome to join us!
+    </footer>
+
+    <!-- 全局全屏弹窗DOM -->
+    <div class="fullscreen-modal" id="imageModal">
+        <img class="modal-img" id="modalImage" src="" alt="Full Size">
+        <button class="close-modal-btn" id="closeModalBtn">CLOSE</button>
+    </div>
+
+    <script>
+        // 获取元素
+        const modal = document.getElementById('imageModal');
+        const modalImg = document.getElementById('modalImage');
+        const closeBtn = document.getElementById('closeModalBtn');
+        const zoomButtons = document.querySelectorAll('.zoom-btn');
+
+        // 滚轮缩放全局变量
+        let currentScale = 1;
+        const minScale = 0.5;
+        const maxScale = 4;
+        const scaleStep = 0.1;
+
+        // 重置图片缩放为原始大小
+        function resetImageScale() {
+            currentScale = 1;
+            modalImg.style.transform = `scale(${currentScale})`;
+        }
+
+        // 点击放大按钮打开全屏
+        zoomButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const imgSrc = btn.getAttribute('data-src');
+                modalImg.src = imgSrc;
+                resetImageScale(); // 打开时重置缩放
+                modal.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            })
+        })
+
+        // 滚轮缩放事件监听
+        modalImg.addEventListener('wheel', (e) => {
+            e.preventDefault(); // 阻止页面滚动
+            // 向上滚轮 deltaY < 0 放大；向下滚轮 deltaY > 0 缩小
+            if (e.deltaY < 0) {
+                currentScale += scaleStep;
+            } else {
+                currentScale -= scaleStep;
+            }
+            // 限制缩放区间
+            currentScale = Math.max(minScale, Math.min(maxScale, currentScale));
+            // 应用缩放
+            modalImg.style.transform = `scale(${currentScale})`;
+        }, { passive: false });
+
+        // 点击关闭按钮退出全屏
+        closeBtn.addEventListener('click', () => {
+            modal.classList.remove('active');
+            document.body.style.overflow = '';
+        })
+
+        // 点击黑色遮罩区域关闭
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        })
+
+        // ESC键关闭全屏
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && modal.classList.contains('active')) {
+                modal.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        })
+    </script>
+</body>
+</html>

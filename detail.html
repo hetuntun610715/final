@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Data Detail</title>
+    <!-- 引入地图样式 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+        body {
+            background: #fff;
+            margin: 0;
+            padding: 0;
+            position: relative;
+            min-height: 100vh;
+            padding-bottom: 120px; /* 增加底部间距容纳删除按钮 */
+        }
+        nav {
+            background: #2c3e50;
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            padding: 12px 0;
+            width: 100%;
+        }
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        .container {
+            width: 100%;
+            max-width: 100%;
+            padding: 20px;
+            background: #fff;
+        }
+        .header-section {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        .main-img {
+            width: 60%;
+            height: auto;
+            object-fit: cover;
+            border: 1px solid #ccc;
+        }
+        .info-panel {
+            width: 40%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .info-panel h1 {
+            font-size: 22px;
+            margin-bottom: 10px;
+        }
+        .info-panel p {
+            font-size: 14px;
+        }
+        .map-preview {
+            width: 100%;
+            height: 120px;
+            border: 2px solid #7a9473;
+            background: #e8f5e9;
+            margin-top: 10px;
+        }
+        /* 多图缩略图容器 */
+        .thumb-wrap {
+            width: 60%;
+            display: flex;
+            gap: 10px;
+            margin: 12px 0 24px;
+            overflow-x: auto;
+            padding-bottom: 4px;
+        }
+        .thumb-item {
+            width: 140px;
+            height: 100px;
+            object-fit: cover;
+            border: 2px solid transparent;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .thumb-item.active {
+            border-color: #7a9473;
+        }
+        .section-title {
+            background: #7a9473;
+            color: white;
+            padding: 4px 12px;
+            padding-right: 35px;
+            display: inline-block;
+            margin: 15px 0 8px;
+            font-size: 14px;
+            position: relative;
+        }
+        .add-comment-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            color: #7a9473;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+        }
+        .intro-text {
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+        .comment-item {
+            border-top: 1px solid #333;
+            padding: 10px 0;
+        }
+        .comment-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 5px;
+        }
+        .comment-avatar {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            border: 1px solid #7a9473;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .comment-name {
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .comment-text {
+            font-size: 13px;
+        }
+        .comment-input-container {
+            margin: 10px 0;
+            display: none;
+        }
+        .comment-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            resize: none;
+            height: 80px;
+            margin-bottom: 8px;
+        }
+        .comment-submit {
+            background: #7a9473;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .no-comment-tip {
+            font-size: 13px;
+            color: #999;
+            padding: 10px 0;
+            display: block;
+        }
+        footer {
+            background: #7a9473;
+            color: white;
+            text-align: center;
+            padding: 10px;
+            font-size: 14px;
+            width: 100%;
+            position: fixed;
+            bottom: 0;
+            left: 0;
+        }
+        .back-btn {
+            position: fixed;
+            bottom: 60px;
+            right: 20px;
+            background: #2c3e50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        /* 新增删除按钮样式 */
+        .delete-btn {
+            position: fixed;
+            bottom: 60px;
+            left: 20px;
+            background: #e74c3c; /* 红色主题，代表删除 */
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        /* 弹窗样式 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        .modal-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .confirm-btn {
+            background: #e74c3c;
+            color: white;
+        }
+        .cancel-btn {
+            background: #95a5a6;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+<nav>
+    <a href="index.html">HOME</a>
+    <a href="condition.html">CONDITIONS</a>
+    <a href="about.html">ASSESSMENT</a>        
+    <a href="Database.html">DATABASE</a>
+</nav>
+
+<div class="container">
+    <div class="header-section">
+        <div class="img-col">
+            <img id="mainImage" class="main-img" src="" alt="Image">
+            <!-- 多图缩略图容器，JS动态控制显示隐藏 -->
+            <div class="thumb-wrap" id="thumbContainer"></div>
+        </div>
+        <div class="info-panel">
+            <h1 id="detailTitle">TITLE</h1>
+            <p id="uploader">Uploader: </p>
+            <p id="category">Category: </p>
+            <p id="keyword">Keyword: </p>
+            <p id="eventSituation">Event situation: </p>
+            <p id="deadlineLine"></p>
+            <p id="obsDate">Observation Date: </p>
+            <p id="obsWeather">Weather: </p>
+            <p id="location">Location: </p>
+            <div class="map-preview" id="miniMapBox"></div>
+        </div>
+    </div>
+
+    <div>
+        <h2 class="section-title">Introduction</h2>
+        <p class="intro-text" id="introText"></p>
+    </div>
+
+    <div>
+        <h2 class="section-title">
+            Dynamic
+            <button class="add-comment-btn" id="addCommentBtn">+</button>
+        </h2>
+        <div class="comment-input-container" id="commentInputContainer">
+            <textarea class="comment-input" id="commentContent" placeholder="Add your comment..."></textarea>
+            <button class="comment-submit" id="commentSubmitBtn">Submit</button>
+        </div>
+        <div id="commentList">
+            <span class="no-comment-tip">No comments yet</span>
+        </div>
+    </div>
+</div>
+
+<!-- 新增删除按钮 -->
+<button class="delete-btn" id="deleteBtn">Delete</button>
+<button class="back-btn" id="backBtn">Back</button>
+
+<!-- 新增删除确认弹窗 -->
+<div class="modal" id="deleteModal">
+    <div class="modal-content">
+        <h3>Confirm Deletion</h3>
+        <p>Are you sure you want to delete this data? This action cannot be undone.</p>
+        <div class="modal-buttons">
+            <button class="modal-btn confirm-btn" id="confirmDeleteBtn">Yes</button>
+            <button class="modal-btn cancel-btn" id="cancelDeleteBtn">No</button>
+        </div>
+    </div>
+</div>
+
+<footer>WELCOME TO JOIN US!</footer>
+
+<!-- 地图JS脚本 -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    // ✅ 核心：从哪进回哪，不会固定list
+    const fromPage = localStorage.getItem('fromPage');
+    // 优先读记录，没有才默认list
+    const backTo = fromPage || 'database list.html';
+
+    document.getElementById('backBtn').addEventListener('click', () => {
+        location.href = backTo;
+    });
+
+    // 加载数据
+    const index = localStorage.getItem('currentDetailIndex');
+    const allData = JSON.parse(localStorage.getItem('dataList') || '[]');
+    const data = allData[index];
+    if (!data) {
+        alert('Data not found');
+        location.href = 'database list.html';
+    }
+
+    // 图片数组
+    const imgList = data.files || [];
+    const mainImgEl = document.getElementById('mainImage');
+    const thumbContainer = document.getElementById('thumbContainer');
+    let activeIndex = 0;
+
+    // 初始化主图（默认第一张）
+    if(imgList.length > 0){
+        mainImgEl.src = imgList[activeIndex];
+    }
+
+    // 多图生成缩略图，单张隐藏缩略栏
+    if(imgList.length > 1){
+        thumbContainer.style.display = 'flex';
+        thumbContainer.innerHTML = '';
+        imgList.forEach((src, idx) => {
+            const thumb = document.createElement('img');
+            thumb.className = `thumb-item ${idx === activeIndex ? 'active' : ''}`;
+            thumb.src = src;
+            // 点击切换大图
+            thumb.onclick = () => {
+                // 移除全部激活边框
+                document.querySelectorAll('.thumb-item').forEach(t => t.classList.remove('active'));
+                thumb.classList.add('active');
+                activeIndex = idx;
+                mainImgEl.src = imgList[activeIndex];
+            };
+            thumbContainer.appendChild(thumb);
+        });
+    }else{
+        thumbContainer.style.display = 'none';
+    }
+
+    document.getElementById('detailTitle').innerText = data.title || 'No Title';
+    const uploaderEl =document.getElementById('uploader');
+
+uploaderEl.innerHTML =
+`
+Uploader:
+${data.uploader || ''}
+
+(
+<a href="#"
+   id="uploaderProfileLink"
+   style="color:#7a9473;text-decoration:none;">
+   ${data.uploaderUsername || 'Unknown'}
+</a>
+)
+`;
+const uploaderLink =
+    document.getElementById(
+        'uploaderProfileLink'
+    );
+
+if(uploaderLink){
+
+    uploaderLink.addEventListener(
+        'click',
+        e => {
+
+            e.preventDefault();
+
+            localStorage.setItem(
+                'profileUsername',
+                data.uploaderUsername
+            );
+
+            location.href =
+                'homepage.html';
+        }
+    );
+}
+    document.getElementById('category').innerText = 'Category: ' + (data.category || '');
+    document.getElementById('keyword').innerText = 'Keyword: ' + (data.keyword || '');
+    // 新增Event situation展示
+    document.getElementById('eventSituation').innerText = 'Event situation: ' + (data.eventSituation || 'only recording');
+    // 存在Deadline才显示该行
+    if(data.deadline){
+        document.getElementById('deadlineLine').innerText = 'Deadline: ' + data.deadline;
+    }
+    document.getElementById('obsDate').innerText = 'Observation Date: ' + (data.date || '');
+    document.getElementById('obsWeather').innerText = 'Weather: ' + (data.weather || '');
+    document.getElementById('location').innerText = 'Location: ' + (data.location || '');
+    document.getElementById('introText').innerText = data.brief || 'No introduction';
+
+    // ========== 迷你地图渲染逻辑 ==========
+    let miniMap;
+    const lat = parseFloat(data.latitude);
+    const lng = parseFloat(data.longitude);
+    const mapBox = document.getElementById('miniMapBox');
+
+    if(!isNaN(lat) && !isNaN(lng)){
+        // 初始化地图，缩放15级，可视范围约500米
+        miniMap = L.map(mapBox).setView([lat, lng], 15);
+        // 底图图层
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(miniMap);
+        // 放置点位标记
+        L.marker([lat, lng]).addTo(miniMap);
+    }
+    // =====================================
+
+    // 用户名
+    const loginInfo = JSON.parse(
+    localStorage.getItem('loginState') ||
+    '{"isLogin":false,"isTourist":true}'
+);
+
+const currentUser =
+    loginInfo.username || 'Guest';
+
+    // 评论（修复旧乱数据）
+    const commentKey = `comments_${index}`;
+    let raw = localStorage.getItem(commentKey);
+    let comments = [];
+    if (raw) {
+        try {
+            let temp = JSON.parse(raw);
+            if (Array.isArray(temp) && typeof temp[0] === 'string') {
+                comments = temp.map(t => ({ username: 'Guest', text: t }));
+            } else {
+                comments = temp;
+            }
+        } catch (e) {
+            comments = [];
+        }
+    }
+
+    const addCommentBtn = document.getElementById('addCommentBtn');
+    const commentInputContainer = document.getElementById('commentInputContainer');
+    const commentContent = document.getElementById('commentContent');
+    const commentSubmitBtn = document.getElementById('commentSubmitBtn');
+    const commentList = document.getElementById('commentList');
+
+    function renderComments() {
+        commentList.innerHTML = '';
+        if (comments.length === 0) {
+            commentList.innerHTML = '<span class="no-comment-tip">No comments yet</span>';
+            return;
+        }
+        comments.forEach(c => {
+            const item = document.createElement('div');
+            item.className = 'comment-item';
+            item.innerHTML = `
+                <div class="comment-header">
+                    <div class="comment-avatar">
+
+${
+c.avatar
+?
+`<img
+    src="${c.avatar}"
+    style="
+        width:100%;
+        height:100%;
+        border-radius:50%;
+        object-fit:cover;
+        cursor:pointer;
+    "
+    class="comment-profile"
+    data-user="${c.username}"
+>`
+:
+`<div
+    class="comment-profile"
+    data-user="${c.username}"
+    style="
+        width:100%;
+        height:100%;
+        display:flex;
+        align-items:center;
+        justify-content:center;
+        cursor:pointer;
+    "
+>
+👤
+</div>`
+}
+
+</div>
+                    <div class="comment-name">${c.username}</div>
+                </div>
+                <p class="comment-text">${c.text}</p>
+            `;
+            commentList.appendChild(item);
+            const avatar =
+    item.querySelector(
+        '.comment-avatar'
+    );
+
+avatar.style.cursor =
+    'pointer';
+
+avatar.addEventListener(
+    'click',
+    () => {
+
+        localStorage.setItem(
+            'profileUsername',
+            c.username
+        );
+
+        location.href =
+            'homepage.html';
+    }
+);
+        });
+    }
+
+    addCommentBtn.addEventListener('click', () => {
+
+    if (loginInfo.isTourist) {
+
+        alert(
+            'Tourist users can view comments but cannot post comments.'
+        );
+
+        return;
+    }
+
+    commentInputContainer.style.display =
+        commentInputContainer.style.display === 'block'
+            ? 'none'
+            : 'block';
+});
+
+    commentSubmitBtn.addEventListener('click', () => {
+        const text = commentContent.value.trim();
+        if (!text) return;
+        const currentUserData =
+    JSON.parse(
+        localStorage.getItem(
+            'currentLoginUser'
+        ) || '{}'
+    );
+
+comments.push({
+
+    username:
+        currentUserData.username ||
+        currentUser,
+
+    avatar:
+        currentUserData.avatarUrl ||
+        '',
+
+    text: text
+});
+        localStorage.setItem(commentKey, JSON.stringify(comments));
+        commentContent.value = '';
+        commentInputContainer.style.display = 'none';
+        renderComments();
+    });
+
+    renderComments();
+
+    // 新增删除功能相关代码
+    const deleteBtn = document.getElementById('deleteBtn');
+    const deleteModal = document.getElementById('deleteModal');
+    const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
+    const cancelDeleteBtn = document.getElementById('cancelDeleteBtn');
+
+    // 打开删除确认弹窗
+    deleteBtn.addEventListener('click', () => {
+        deleteModal.style.display = 'flex';
+    });
+
+    // 取消删除（关闭弹窗）
+    cancelDeleteBtn.addEventListener('click', () => {
+        deleteModal.style.display = 'none';
+    });
+
+    // 确认删除
+    confirmDeleteBtn.addEventListener('click', () => {
+        // 1. 从数据列表中移除当前数据
+        allData.splice(index, 1);
+        // 2. 更新localStorage中的数据列表
+        localStorage.setItem('dataList', JSON.stringify(allData));
+        // 3. 删除该数据对应的评论
+        localStorage.removeItem(commentKey);
+        // 4. 关闭弹窗并跳回来源页面
+        deleteModal.style.display = 'none';
+        alert('Data deleted successfully!');
+        location.href = backTo;
+    });
+
+    // 点击弹窗外层关闭弹窗
+    deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) {
+            deleteModal.style.display = 'none';
+        }
+    });
+</script>
+</body>
+</html>
